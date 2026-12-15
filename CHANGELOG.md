@@ -6,6 +6,12 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Added
+- F13 can be picked as the screenshot shortcut (the Print Screen key on some keyboards).
+
+### Changed
+- Windows under the pointer and the selected drawing tool are highlighted in blue, which is easier to see.
+
 ## [1.0.0] - 2026-12-15
 
 First public release (expanded from the unreleased Textline prototype).
