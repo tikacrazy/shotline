@@ -58,6 +58,7 @@ if [[ "$PUBLISH" != "--publish" ]]; then
     exit 0
 fi
 
+# Uses the GitHub CLI's login, so the push goes to the same account as `gh release`.
 git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push
 git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin "v$VERSION"
 NOTES="$(mktemp)"
