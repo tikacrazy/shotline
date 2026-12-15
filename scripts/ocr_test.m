@@ -248,6 +248,23 @@ int main(int argc, const char *argv[]) {
             }
         }
 
+        // 9. Window hit-test (overlapping rects: topmost wins)
+        {
+            NSRect front = NSMakeRect(100, 100, 300, 200);
+            NSRect back  = NSMakeRect(50, 50, 500, 400);
+            NSArray *rects = @[
+                [NSValue valueWithRect:front],
+                [NSValue valueWithRect:back],
+            ];
+            NSRect hitOverlap = [ScreenCapturer hitTestWindowRects:rects atPoint:NSMakePoint(150, 150)];
+            NSRect hitBackOnly = [ScreenCapturer hitTestWindowRects:rects atPoint:NSMakePoint(70, 70)];
+            NSRect hitMiss = [ScreenCapturer hitTestWindowRects:rects atPoint:NSMakePoint(10, 10)];
+            if (!NSEqualRects(hitOverlap, front) || !NSEqualRects(hitBackOnly, back) || !NSIsEmptyRect(hitMiss)) {
+                NSLog(@"FAIL: Window hit-test");
+                failures++;
+            }
+        }
+
         if (failures > 0) {
             NSLog(@"❌ %d test(s) failed", failures);
             return 1;

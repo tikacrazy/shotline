@@ -4,8 +4,9 @@
 NS_ASSUME_NONNULL_BEGIN
 
 typedef NS_ENUM(NSInteger, SLCaptureMode) {
-    SLCaptureModeShot = 0, // Drag/click -> interactive EditorView on overlay
-    SLCaptureModeText = 1, // Drag -> immediate OCR
+    SLCaptureModeShot = 0,       // Drag/click -> interactive EditorView on overlay
+    SLCaptureModeText = 1,       // Drag -> immediate OCR
+    SLCaptureModeFullScreen = 2, // Immediately open EditorView on the cursor's display
 };
 
 typedef NS_ENUM(NSInteger, SLOverlayAction) {

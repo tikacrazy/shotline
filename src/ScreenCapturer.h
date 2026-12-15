@@ -8,6 +8,8 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, strong) NSScreen *screen;
 @property (nonatomic, assign) CGDirectDisplayID displayID;
 @property (nonatomic, assign) CGImageRef image; // retained, released in dealloc
+/// On-screen layer-0 window rects in this screen's local Cocoa coordinates, ordered front-to-back.
+@property (nonatomic, copy) NSArray<NSValue *> *windowRects;
 @end
 
 @interface ScreenCapturer : NSObject
@@ -27,6 +29,9 @@ NS_ASSUME_NONNULL_BEGIN
 + (CGRect)pixelRectFromCocoaRect:(NSRect)cocoaRect
                       screenSize:(NSSize)screenPointsSize
                        pixelSize:(CGSize)pixelSize;
+
+/// Returns the topmost window rect containing `localPoint`, or NSZeroRect if none.
++ (NSRect)hitTestWindowRects:(NSArray<NSValue *> *)rects atPoint:(NSPoint)localPoint;
 
 @end
 

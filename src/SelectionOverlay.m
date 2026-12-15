@@ -20,14 +20,27 @@
 @property (nonatomic, assign) BOOL dragging;
 @property (nonatomic, assign) NSPoint startPoint;
 @property (nonatomic, assign) NSPoint currentPoint;
+@property (nonatomic, assign) NSRect hoveredWindowRect;
 @property (nonatomic, copy) void (^onFinish)(SLCapturedScreen *screen, NSRect rect);
 @property (nonatomic, copy) void (^onCancel)(void);
 @end
 
-@implementation SLOverlayView
+@implementation SLOverlayView {
+    NSTrackingArea *_trackingArea;
+}
 
 - (BOOL)acceptsFirstResponder { return YES; }
 - (BOOL)acceptsFirstMouse:(NSEvent *)event { return YES; }
+
+- (void)updateTrackingAreas {
+    [super updateTrackingAreas];
+    if (_trackingArea) [self removeTrackingArea:_trackingArea];
+    _trackingArea = [[NSTrackingArea alloc] initWithRect:self.bounds
+                                                 options:NSTrackingMouseMoved | NSTrackingActiveAlways | NSTrackingInVisibleRect
+                                                   owner:self
+                                                userInfo:nil];
+    [self addTrackingArea:_trackingArea];
+}
 
 - (void)resetCursorRects {
     [self addCursorRect:self.bounds cursor:[NSCursor crosshairCursor]];
@@ -53,6 +66,11 @@
     CGContextFillRect(ctx, bounds);
 
     NSRect sel = [self selectionRect];
+    BOOL isHoverHighlight = NO;
+    if (sel.size.width < 1 && !self.dragging && !NSIsEmptyRect(self.hoveredWindowRect)) {
+        sel = self.hoveredWindowRect;
+        isHoverHighlight = YES;
+    }
     if (sel.size.width >= 1 && sel.size.height >= 1) {
         CGContextSaveGState(ctx);
         CGContextClipToRect(ctx, sel);
@@ -64,9 +82,9 @@
         outer.lineWidth = 1.0;
         [outer stroke];
 
-        [[NSColor whiteColor] setStroke];
+        [(isHoverHighlight ? [NSColor systemPurpleColor] : [NSColor whiteColor]) setStroke];
         NSBezierPath *border = [NSBezierPath bezierPathWithRect:NSInsetRect(sel, 0.5, 0.5)];
-        border.lineWidth = 1.5;
+        border.lineWidth = isHoverHighlight ? 2.5 : 1.5;
         [border stroke];
 
         CGFloat scale = (bounds.size.width > 0 && self.captured.image)
@@ -103,6 +121,16 @@
     return p;
 }
 
+- (void)mouseMoved:(NSEvent *)event {
+    if (self.dragging) return;
+    NSPoint p = [self clampedLocalPoint:event];
+    NSRect hit = [ScreenCapturer hitTestWindowRects:self.captured.windowRects atPoint:p];
+    if (!NSEqualRects(hit, self.hoveredWindowRect)) {
+        self.hoveredWindowRect = hit;
+        [self setNeedsDisplay:YES];
+    }
+}
+
 - (void)mouseDown:(NSEvent *)event {
     self.dragging = YES;
     self.startPoint = [self clampedLocalPoint:event];
@@ -123,7 +151,11 @@
     self.dragging = NO;
 
     if (sel.size.width < 4.0 || sel.size.height < 4.0) {
-        if (self.onCancel) self.onCancel();
+        if (!NSIsEmptyRect(self.hoveredWindowRect)) {
+            if (self.onFinish) self.onFinish(self.captured, self.hoveredWindowRect);
+        } else {
+            if (self.onCancel) self.onCancel();
+        }
     } else {
         if (self.onFinish) self.onFinish(self.captured, sel);
     }
@@ -134,8 +166,13 @@
 }
 
 - (void)keyDown:(NSEvent *)event {
+    NSEventModifierFlags mods = event.modifierFlags & NSEventModifierFlagDeviceIndependentFlagsMask;
     if (event.keyCode == 53) {
         if (self.onCancel) self.onCancel();
+        return;
+    }
+    if ((mods & NSEventModifierFlagCommand) && [event.charactersIgnoringModifiers.lowercaseString isEqualToString:@"a"]) {
+        if (self.onFinish) self.onFinish(self.captured, self.bounds);
     }
 }
 
@@ -246,6 +283,11 @@
     SLOverlayWindow *targetWin = keyCandidate ?: _windows.firstObject;
     [targetWin makeKeyAndOrderFront:nil];
     [targetWin makeFirstResponder:targetWin.contentView];
+
+    if (_mode == SLCaptureModeFullScreen && [targetWin.contentView isKindOfClass:[SLOverlayView class]]) {
+        SLOverlayView *ov = (SLOverlayView *)targetWin.contentView;
+        [self handleSelectionOnWindow:targetWin screen:ov.captured rect:ov.bounds];
+    }
 
     _escMonitor = [NSEvent addLocalMonitorForEventsMatchingMask:NSEventMaskKeyDown handler:^NSEvent * _Nullable(NSEvent * _Nonnull event) {
         if (event.keyCode == 53) {

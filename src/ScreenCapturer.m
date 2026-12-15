@@ -41,6 +41,44 @@
     }];
 }
 
++ (NSRect)hitTestWindowRects:(NSArray<NSValue *> *)rects atPoint:(NSPoint)localPoint {
+    for (NSValue *v in rects) {
+        NSRect r = v.rectValue;
+        if (NSPointInRect(localPoint, r)) return r;
+    }
+    return NSZeroRect;
+}
+
++ (NSArray<NSValue *> *)windowRectsForScreen:(NSScreen *)nsScreen
+                                 fromWindows:(NSArray<SCWindow *> *)windows
+                                excludingPID:(pid_t)pid {
+    NSScreen *primary = [NSScreen screens].firstObject;
+    CGFloat primaryH = primary ? primary.frame.size.height : nsScreen.frame.size.height;
+    NSRect screenFrame = nsScreen.frame;
+    NSRect localBounds = NSMakeRect(0, 0, screenFrame.size.width, screenFrame.size.height);
+
+    NSMutableArray<NSValue *> *rects = [NSMutableArray array];
+    for (SCWindow *w in windows) {
+        if (!w.isOnScreen) continue;
+        if (w.windowLayer != 0) continue;
+        if (w.owningApplication.processID == pid) continue;
+        CGRect qf = w.frame;
+        if (qf.size.width < 30 || qf.size.height < 30) continue;
+
+        // Convert Quartz global top-left coordinates to Cocoa global bottom-left, then to screen-local.
+        CGFloat cocoaGlobalY = primaryH - (qf.origin.y + qf.size.height);
+        NSRect local = NSMakeRect(qf.origin.x - screenFrame.origin.x,
+                                  cocoaGlobalY - screenFrame.origin.y,
+                                  qf.size.width,
+                                  qf.size.height);
+        NSRect clipped = NSIntersectionRect(local, localBounds);
+        if (clipped.size.width >= 30 && clipped.size.height >= 30) {
+            [rects addObject:[NSValue valueWithRect:clipped]];
+        }
+    }
+    return rects;
+}
+
 + (CGRect)pixelRectFromCocoaRect:(NSRect)cocoaRect
                       screenSize:(NSSize)screenPointsSize
                        pixelSize:(CGSize)pixelSize {
@@ -85,8 +123,9 @@
             return;
         }
 
+        NSArray<SCWindow *> *allWindows = content.windows;
         NSMutableArray<SCWindow *> *ownWindows = [NSMutableArray array];
-        for (SCWindow *w in content.windows) {
+        for (SCWindow *w in allWindows) {
             if (w.owningApplication.processID == pid) {
                 [ownWindows addObject:w];
             }
@@ -129,6 +168,7 @@
                     cs.screen = nsScreen;
                     cs.displayID = display.displayID;
                     cs.image = sampleBuffer;
+                    cs.windowRects = [self windowRectsForScreen:nsScreen fromWindows:allWindows excludingPID:pid];
                     [lock lock];
                     [results addObject:cs];
                     [lock unlock];

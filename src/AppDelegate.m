@@ -339,6 +339,22 @@ static NSString * const kDidSetupLoginKey = @"ShotlineDidSetupLoginItem";
     [self startCaptureWithMode:SLCaptureModeShot];
 }
 
+- (void)onCaptureFullScreen:(id)sender {
+    [self startCaptureWithMode:SLCaptureModeFullScreen];
+}
+
+- (void)onCaptureDelayed3s:(id)sender {
+    if (_capturing) return;
+    if (![ScreenCapturer hasPermission]) {
+        [self explainScreenRecordingPermission];
+        return;
+    }
+    __weak AppDelegate *weakSelf = self;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(3.0 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        [weakSelf startCaptureWithMode:SLCaptureModeShot];
+    });
+}
+
 - (void)onCaptureText:(id)sender {
     [self startCaptureWithMode:SLCaptureModeText];
 }
@@ -451,6 +467,18 @@ static NSString * const kDidSetupLoginKey = @"ShotlineDidSetupLoginItem";
     captureLast.keyEquivalentModifierMask = NSEventModifierFlagControl | NSEventModifierFlagOption | NSEventModifierFlagShift;
     captureLast.target = self;
     [menu addItem:captureLast];
+
+    NSMenuItem *fullScreen = [[NSMenuItem alloc] initWithTitle:L(@"Capture Full Screen")
+                                                        action:@selector(onCaptureFullScreen:)
+                                                 keyEquivalent:@""];
+    fullScreen.target = self;
+    [menu addItem:fullScreen];
+
+    NSMenuItem *delayed = [[NSMenuItem alloc] initWithTitle:L(@"Capture After 3 Seconds")
+                                                     action:@selector(onCaptureDelayed3s:)
+                                              keyEquivalent:@""];
+    delayed.target = self;
+    [menu addItem:delayed];
 
     [menu addItem:[NSMenuItem separatorItem]];
 
