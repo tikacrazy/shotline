@@ -2,9 +2,13 @@
 #import "HotkeyManager.h"
 #import "Localization.h"
 #import "Prefs.h"
+#import "ResultHUD.h"
 #import "SettingsWindowController.h"
+#import "TextRecognizer.h"
 #import "UpdateChecker.h"
+#import <PDFKit/PDFKit.h>
 #import <ServiceManagement/ServiceManagement.h>
+#import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #import <os/log.h>
 
 #define TLLog(fmt, ...) os_log(OS_LOG_DEFAULT, "%{public}s", [[NSString stringWithFormat:(fmt), ##__VA_ARGS__] UTF8String])
@@ -15,6 +19,7 @@ static NSString * const kDidSetupLoginKey = @"TextlineDidSetupLoginItem";
     NSStatusItem *_statusItem;
     NSMenu *_menu;
     UpdateChecker *_updateChecker;
+    NSString *_lastResultText;
 }
 @end
 
@@ -66,10 +71,149 @@ static NSString * const kDidSetupLoginKey = @"TextlineDidSetupLoginItem";
     }
 }
 
+#pragma mark - OCR & Result handling
+
+- (void)processImage:(CGImageRef)image onScreen:(nullable NSScreen *)screen {
+    if (!image) return;
+    __weak AppDelegate *weakSelf = self;
+    [TextRecognizer recognizeImage:image options:[TLRecognizeOptions optionsFromDefaults] completion:^(TLResult *result) {
+        [weakSelf handleRecognitionResult:result onScreen:screen];
+    }];
+}
+
+- (void)handleRecognitionResult:(TLResult *)result onScreen:(nullable NSScreen *)screen {
+    NSString *toCopy = nil;
+    if (result.text.length > 0) {
+        toCopy = result.text;
+    } else if (result.barcodes.count > 0) {
+        toCopy = result.barcodes.firstObject;
+    }
+
+    if (toCopy.length > 0) {
+        NSPasteboard *pb = [NSPasteboard generalPasteboard];
+        [pb clearContents];
+        // Intentionally do not set org.nspasteboard.ConcealedType so Clipline records it.
+        [pb setString:toCopy forType:NSPasteboardTypeString];
+        _lastResultText = toCopy;
+
+        if ([[NSUserDefaults standardUserDefaults] boolForKey:TextlinePlaySoundKey]) {
+            [[NSSound soundNamed:@"Tink"] play];
+        }
+    }
+
+    if ([[NSUserDefaults standardUserDefaults] boolForKey:TextlineShowResultHUDKey]) {
+        [[ResultHUD shared] showResult:result onScreen:screen];
+    }
+}
+
+- (nullable CGImageRef)cgImageFromPasteboard CF_RETURNS_RETAINED {
+    NSPasteboard *pb = [NSPasteboard generalPasteboard];
+    NSArray<Class> *classes = @[[NSImage class]];
+    NSArray *objs = [pb readObjectsForClasses:classes options:@{}];
+    NSImage *img = objs.firstObject;
+    if (!img) return NULL;
+    CGImageRef cg = [img CGImageForProposedRect:NULL context:nil hints:nil];
+    return cg ? CGImageRetain(cg) : NULL;
+}
+
+- (nullable CGImageRef)cgImageFromURL:(NSURL *)url CF_RETURNS_RETAINED {
+    UTType *type = nil;
+    [url getResourceValue:&type forKey:NSURLContentTypeKey error:nil];
+    if (type && [type conformsToType:UTTypePDF]) {
+        PDFDocument *doc = [[PDFDocument alloc] initWithURL:url];
+        PDFPage *page = [doc pageAtIndex:0];
+        if (!page) return NULL;
+        NSRect bounds = [page boundsForBox:kPDFDisplayBoxMediaBox];
+        if (bounds.size.width <= 0 || bounds.size.height <= 0) return NULL;
+        CGFloat scale = 2.0;
+        size_t w = (size_t)ceil(bounds.size.width * scale);
+        size_t h = (size_t)ceil(bounds.size.height * scale);
+        CGColorSpaceRef cs = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+        CGContextRef ctx = CGBitmapContextCreate(NULL, w, h, 8, w * 4, cs,
+                                                 kCGImageAlphaPremultipliedLast | kCGBitmapByteOrder32Big);
+        CGColorSpaceRelease(cs);
+        if (!ctx) return NULL;
+        CGContextSetFillColorWithColor(ctx, [NSColor whiteColor].CGColor);
+        CGContextFillRect(ctx, CGRectMake(0, 0, w, h));
+        CGContextScaleCTM(ctx, scale, scale);
+        [page drawWithBox:kPDFDisplayBoxMediaBox toContext:ctx];
+        CGImageRef cg = CGBitmapContextCreateImage(ctx);
+        CGContextRelease(ctx);
+        return cg;
+    }
+
+    NSImage *img = [[NSImage alloc] initWithContentsOfURL:url];
+    if (!img) return NULL;
+    CGImageRef cg = [img CGImageForProposedRect:NULL context:nil hints:nil];
+    return cg ? CGImageRetain(cg) : NULL;
+}
+
+#pragma mark - Actions
+
+- (void)onReadFromClipboard:(id)sender {
+    CGImageRef cg = [self cgImageFromPasteboard];
+    if (!cg) {
+        TLResult *empty = [[TLResult alloc] init];
+        if ([[NSUserDefaults standardUserDefaults] boolForKey:TextlineShowResultHUDKey]) {
+            [[ResultHUD shared] showResult:empty onScreen:[NSScreen mainScreen]];
+        }
+        return;
+    }
+    [self processImage:cg onScreen:[NSScreen mainScreen]];
+    CGImageRelease(cg);
+}
+
+- (void)onReadFromFile:(id)sender {
+    NSOpenPanel *panel = [NSOpenPanel openPanel];
+    panel.allowedContentTypes = @[UTTypePNG, UTTypeJPEG, UTTypeHEIC, UTTypeTIFF, UTTypePDF];
+    panel.allowsMultipleSelection = NO;
+    panel.canChooseDirectories = NO;
+    [NSApp activateIgnoringOtherApps:YES];
+    if ([panel runModal] == NSModalResponseOK && panel.URL) {
+        CGImageRef cg = [self cgImageFromURL:panel.URL];
+        if (cg) {
+            [self processImage:cg onScreen:[NSScreen mainScreen]];
+            CGImageRelease(cg);
+        }
+    }
+}
+
+- (void)onCopyLastResult:(id)sender {
+    if (_lastResultText.length == 0) return;
+    NSPasteboard *pb = [NSPasteboard generalPasteboard];
+    [pb clearContents];
+    [pb setString:_lastResultText forType:NSPasteboardTypeString];
+}
+
 #pragma mark - Menu
 
 - (void)menuNeedsUpdate:(NSMenu *)menu {
     [menu removeAllItems];
+
+    NSMenuItem *fromClip = [[NSMenuItem alloc] initWithTitle:L(@"Read Text from Copied Image")
+                                                      action:@selector(onReadFromClipboard:)
+                                               keyEquivalent:@""];
+    fromClip.target = self;
+    [menu addItem:fromClip];
+
+    NSMenuItem *fromFile = [[NSMenuItem alloc] initWithTitle:L(@"Read Text from Image File…")
+                                                      action:@selector(onReadFromFile:)
+                                               keyEquivalent:@""];
+    fromFile.target = self;
+    [menu addItem:fromFile];
+
+    [menu addItem:[NSMenuItem separatorItem]];
+
+    if (_lastResultText.length > 0) {
+        NSString *flat = [[_lastResultText componentsSeparatedByCharactersInSet:[NSCharacterSet newlineCharacterSet]] componentsJoinedByString:@" "];
+        if (flat.length > 44) flat = [[flat substringToIndex:42] stringByAppendingString:@"…"];
+        NSMenuItem *last = [[NSMenuItem alloc] initWithTitle:[NSString stringWithFormat:L(@"Latest: %@"), flat]
+                                                      action:@selector(onCopyLastResult:)
+                                               keyEquivalent:@""];
+        last.target = self;
+        [menu addItem:last];
+        [menu addItem:[NSMenuItem separatorItem]];
+    }
 
     NSMenuItem *settings = [[NSMenuItem alloc] initWithTitle:L(@"Settings…") action:@selector(onSettings:) keyEquivalent:@","];
     settings.target = self;
