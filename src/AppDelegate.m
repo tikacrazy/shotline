@@ -43,8 +43,9 @@ static NSString * const kDidSetupLoginKey = @"ShotlineDidSetupLoginItem";
     NSUserDefaults *ud = [NSUserDefaults standardUserDefaults];
     [ud registerDefaults:@{
         ShotlineCheckForUpdatesKey: @YES,
-        ShotlineCaptureShortcutKey: @0,
-        ShotlineShortcutKey: @0,
+        // ⇧⌘2 and ⌥⌘T: ⌃⌥S and ⌃⌥T (the first choices in the lists) are Taskline's shortcuts.
+        ShotlineCaptureShortcutKey: @2,
+        ShotlineShortcutKey: @2,
         ShotlinePlaySoundKey: @YES,
         ShotlineShowResultHUDKey: @YES,
         ShotlinePreferredLanguageKey: @"auto",

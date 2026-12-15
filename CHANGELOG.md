@@ -6,6 +6,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [1.1.2] - 2026-12-15
+
+### Changed
+- New default shortcuts: **⇧⌘2** to take a screenshot and **⌥⌘T** to copy text, because ⌃⌥S and ⌃⌥T are Taskline's shortcuts. If you picked a shortcut yourself, it stays. The old keys can still be chosen in Settings → Shortcuts.
+
 ## [1.1.1] - 2026-12-15
 
 ### Fixed

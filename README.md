@@ -23,7 +23,7 @@
 
 Many screenshot tools offer a one-click upload that turns your screenshot into a public link, and links like that can be found by people you never shared them with.
 
-Shotline gives you a fast workflow that never leaves your Mac—press **⌃⌥S**, drag or click a window, draw an arrow or redact a token, then copy, save, pin, or extract text—with **no uploads** and **no temporary files on disk**:
+Shotline gives you a fast workflow that never leaves your Mac—press **⇧⌘2**, drag or click a window, draw an arrow or redact a token, then copy, save, pin, or extract text—with **no uploads** and **no temporary files on disk**:
 
 - **Zero uploads**: no cloud button, no public links, no network access except the optional daily GitHub update check.
 - **True pixel redaction**: the Pixelate tool destroys underlying pixels in large blocks so sensitive text cannot be recovered.
@@ -32,9 +32,9 @@ Shotline gives you a fast workflow that never leaves your Mac—press **⌃⌥S*
 
 ## ✨ Features
 
-- **Instant capture (`⌃⌥S`)**: drag any region, hover & click a window to select it, or press **⌘A** for the full screen. Also supports **Capture Full Screen** and **Capture After 3 Seconds** from the menu bar.
+- **Instant capture (`⇧⌘2`)**: drag any region, hover & click a window to select it, or press **⌘A** for the full screen. Also supports **Capture Full Screen** and **Capture After 3 Seconds** from the menu bar.
 - **Inline editor**: resize with 8 handles or arrow keys (1 pt, `⇧` + arrow for 10 pt), draw **Arrows** (`A`), **Lines** (`L`, hold `⇧` for 45°), **Rectangles** (`R`, hold `⇧` for square), **Pixelate** (`B`), **Freehand Pen** (`P`), **Highlighter** (`M`, hold `⇧` for straight line), **Text** (`T`, with Vietnamese IME and double-click to edit), and **Step Numbers** (`N`), with 6 colors, 3 stroke/font sizes, drag-to-move, and `⌘Z` / `⇧⌘Z` undo/redo.
-- **Direct text capture (`⌃⌥T` & `⌃⌥⇧T`)**: drag a region to copy recognized text straight to your clipboard without opening the editor, or repeat the last text region.
+- **Direct text capture (`⌥⌘T` & `⌃⌥⇧T`)**: drag a region to copy recognized text straight to your clipboard without opening the editor, or repeat the last text region.
 - **QR codes & barcodes**: copies the payload automatically, with an **Open Link** button for URLs.
 - **Read from copied image or file**: works without Screen Recording permission (PNG, JPEG, HEIC, TIFF, first page of PDF).
 - **Floating pins (`⌘P`)**: pin multiple screenshots on screen, drag, scroll/pinch to zoom (25–400%), right-click for Copy, Save, OCR, or Opacity (100/75/50%), double-click to close.
@@ -59,11 +59,11 @@ Shotline gives you a fast workflow that never leaves your Mac—press **⌃⌥S*
    xattr -dr com.apple.quarantine /Applications/Shotline.app
    ```
    Stuck? The [step-by-step guide](https://github.com/tikacrazy/tikacrazy/blob/main/help/install-mac-apps.md) ([Tiếng Việt](https://github.com/tikacrazy/tikacrazy/blob/main/help/install-mac-apps.vi.md)) explains every message macOS shows, and why it may ask for your password.
-4. Press **⌃⌥S** or **⌃⌥T**. The first time, Shotline asks for **Screen Recording** access: click **Open Settings**, turn on **Shotline**, and click **Quit & Reopen**.
+4. Press **⇧⌘2** or **⌥⌘T**. The first time, Shotline asks for **Screen Recording** access: click **Open Settings**, turn on **Shotline**, and click **Quit & Reopen**.
 
 ### Switching from Lightshot
 
-Shotline uses **⌃⌥S** by default so it can run side-by-side with Lightshot (`⇧⌘9`). If you want Shotline to use **⇧⌘9** instead:
+Shotline uses **⇧⌘2** by default so it can run side-by-side with Lightshot (`⇧⌘9`). If you want Shotline to use **⇧⌘9** instead:
 
 1. Open Lightshot's **Preferences → Hotkeys** and disable or change its `⇧⌘9` shortcut (or quit/uninstall Lightshot).
 2. Open **Shotline → Settings… → Shortcuts** and choose **⇧⌘9** for *Capture screenshot*.
@@ -99,8 +99,8 @@ make install      # builds a universal app and installs it to /Applications
 
 | Key | Action |
 |---|---|
-| `⌃⌥S` | Capture screenshot (drag region, or hover & click a window) |
-| `⌃⌥T` | Capture text directly to clipboard |
+| `⇧⌘2` | Capture screenshot (drag region, or hover & click a window) |
+| `⌥⌘T` | Capture text directly to clipboard |
 | `⌃⌥⇧T` | Capture the last text region again |
 | `⌘A` | Select entire screen (before dragging) |
 | `A` / `L` / `R` / `B` | Arrow / Line (`⇧` 45°) / Rectangle (`⇧` square) / Pixelate |
