@@ -8,13 +8,14 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [1.0.0] - 2026-12-15
 
-First public release.
+First public release (expanded from the unreleased Textline prototype).
 
 ### Added
-- Global shortcut (**⌃⌥T**, customizable in Settings) to freeze the screen, drag a region, and copy recognized text on-device via Apple Vision.
-- Repeat last region shortcut (**⌃⌥⇧T**) to re-OCR the previous selection without dragging again.
-- QR code and barcode detection, with an **Open Link** action for web URLs.
-- **Read Text from Copied Image** and **Read Text from Image File…** (PNG, JPEG, HEIC, TIFF, first page of PDF) without requiring Screen Recording permission.
-- Nonactivating result notification with a click-to-edit preview window and optional capture sound.
-- Settings window with language preference, line-break joining, spelling correction, Screen Recording status, launch at login, and daily GitHub update check.
-- English, Vietnamese, Spanish, French, German, Japanese and Simplified Chinese.
+- **Screenshot capture (`⌃⌥S`)** with region drag, window hover-and-click selection, `⌘A` full screen, **Capture Full Screen**, and **Capture After 3 Seconds**.
+- **Inline editor** with 8 resize handles, keyboard nudging, and horizontal/vertical toolbars:
+  - Drawing tools: **Arrow** (`A`), **Line** (`L`, `⇧` 45° snap), **Rectangle** (`R`, `⇧` square), and true pixel-destroying **Pixelate** (`B`).
+  - 6 colors, 3 stroke widths, `⌘Z` / `⇧⌘Z` undo/redo, and `⌫` delete selected annotation.
+  - **Copy** (`⌘C` / `↩`, PNG + TIFF), **Save** (`⌘S`, Retina pixel resolution & 144 DPI), **Capture Text** (`⌘T`), and **Pin** (`⌘P`).
+- **Floating pinned images** with drag, scroll/pinch zoom (25–400%), opacity levels (100/75/50%), OCR, Save, and Close All.
+- **Direct text & QR capture (`⌃⌥T`, `⌃⌥⇧T`)** on-device via Apple Vision, including Vietnamese with diacritics, plus **Read Text from Copied Image** and **Read Text from Image File…** (PNG, JPEG, HEIC, TIFF, first page of PDF).
+- **Settings window** (Shortcuts with conflict warning, Save folder/format, Capture, Text Recognition, Screen Recording status with Quit & Reopen, Privacy, How to Use) and 7 UI languages.

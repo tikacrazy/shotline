@@ -1,7 +1,7 @@
 <p align="center"><img src="docs/icon.png" width="128" alt="Shotline icon" /></p>
 
 <h1 align="center">Shotline</h1>
-<p align="center"><b>Capture text from anywhere on your Mac screen.</b><br/>A tiny native menu bar app that turns any selected region, image, or QR code into text on your clipboard, free and open source.</p>
+<p align="center"><b>Lightshot-style screenshots for your Mac, with on-device Vietnamese OCR and zero uploads.</b><br/>A tiny native menu bar app to capture, annotate, redact, pin, or extract text—free and open source.</p>
 
 <p align="center">
   <a href="../../releases/latest"><b>⬇️ Download</b></a> ·
@@ -17,29 +17,34 @@
   <img src="https://img.shields.io/badge/license-MIT-22C55E?style=flat-square" alt="MIT license" />
 </p>
 
-<p align="center"><img src="docs/screenshot.png" width="560" alt="Shotline selecting a region on screen with the copied-text notification at the top right" /></p>
+<p align="center"><img src="docs/screenshot.png" width="560" alt="Shotline editor overlay with red rectangle, arrow, pixelated redaction, and toolbars" /></p>
 
 ## Why Shotline?
 
-Sometimes text is right in front of you—in an image, a paused video, a scanned PDF, or an app that won't let you select it.
+Lightshot is fast and familiar, but its **Upload to prnt.sc** button puts screenshots on predictable public URLs where private information has repeatedly leaked.
 
-Press **⌃⌥T**, drag a box around it, and the text is on your clipboard in under a second. Everything runs on your Mac using Apple's Vision framework, written in plain Objective-C and AppKit.
+Shotline gives you the same instant workflow on your Mac—press **⌃⌥S**, drag or click a window, draw an arrow or redact a token, then copy, save, pin, or extract text—with **no uploads** and **no temporary files on disk**:
+
+- **Zero uploads**: no cloud button, no public links, no network access except the optional daily GitHub update check.
+- **True pixel redaction**: the Pixelate tool destroys underlying pixels in large blocks so sensitive text cannot be recovered.
+- **On-device OCR with Vietnamese**: powered by Apple Vision (`VNRecognizeTextRequest`), with Vietnamese diacritics and QR/barcode reading.
+- **Floating pins**: pin any screenshot above all windows, zoom, change opacity, or OCR it later.
 
 ## ✨ Features
 
-- **Capture any region**: press **⌃⌥T**, drag across any window, video, or image, and release. Press `esc` to cancel.
-- **Repeat last region**: press **⌃⌥⇧T** to re-OCR the same region without dragging again—handy for subtitles or slides.
-- **On-device OCR with Vietnamese**: powered by Apple Vision (`VNRecognizeTextRequest`), supporting Vietnamese with diacritics, English, and dozens of other languages.
-- **QR codes & barcodes**: if your selection contains a QR code or barcode, Shotline copies its payload; web links get an **Open Link** button.
-- **No Screen Recording? Still works**: use **Read Text from Copied Image** or **Read Text from Image File…** (PNG, JPEG, HEIC, TIFF, or the first page of a PDF) from the menu bar without any permission.
-- **Quick preview & edit**: a small notification shows how many characters were copied; click it to view or edit the captured text.
-- **Customizable recognition**: keep original line breaks or join lines into paragraphs, toggle spelling correction, or prioritize a specific language.
+- **Instant capture (`⌃⌥S`)**: drag any region, hover & click a window to select it, or press **⌘A** for the full screen. Also supports **Capture Full Screen** and **Capture After 3 Seconds** from the menu bar.
+- **Inline editor**: resize with 8 handles or arrow keys (1 pt, `⇧` + arrow for 10 pt), draw **Arrows** (`A`), **Lines** (`L`, hold `⇧` for 45°), **Rectangles** (`R`, hold `⇧` for square), and **Pixelate** (`B`), with 6 colors, 3 stroke widths, and `⌘Z` / `⇧⌘Z` undo/redo.
+- **Direct text capture (`⌃⌥T` & `⌃⌥⇧T`)**: drag a region to copy recognized text straight to your clipboard without opening the editor, or repeat the last text region.
+- **QR codes & barcodes**: copies the payload automatically, with an **Open Link** button for URLs.
+- **Read from copied image or file**: works without Screen Recording permission (PNG, JPEG, HEIC, TIFF, first page of PDF).
+- **Floating pins (`⌘P`)**: pin multiple screenshots on screen, drag, scroll/pinch to zoom (25–400%), right-click for Copy, Save, OCR, or Opacity (100/75/50%), double-click to close.
+- **Smart saving**: defaults to your macOS screenshot folder (`com.apple.screencapture`) or `~/Desktop`, writes at full Retina pixel resolution with accurate 144 DPI metadata, never overwrites existing files.
 - **7 languages**: English, Vietnamese, Spanish, French, German, Japanese and Simplified Chinese.
 
 ## 📋 Requirements
 
 - macOS 14 Sonoma or later, on Apple Silicon or Intel
-- **Screen Recording** permission, only if you want to capture regions directly from your screen. Reading from copied images or image files works without it.
+- **Screen Recording** permission to capture regions from your screen. Reading from copied images or image files works without it.
 - Note: on macOS 15 Sequoia and later, macOS periodically asks you to confirm that you still want to allow Screen Recording for third-party apps. This is a system behavior.
 - To build from source: Xcode Command Line Tools (`xcode-select --install`)
 
@@ -54,15 +59,20 @@ Press **⌃⌥T**, drag a box around it, and the text is on your clipboard in un
    xattr -dr com.apple.quarantine /Applications/Shotline.app
    ```
    Stuck? The [step-by-step guide](https://github.com/tikacrazy/tikacrazy/blob/main/help/install-mac-apps.md) ([Tiếng Việt](https://github.com/tikacrazy/tikacrazy/blob/main/help/install-mac-apps.vi.md)) explains every message macOS shows, and why it may ask for your password.
-4. Press **⌃⌥T**. The first time, Shotline asks for **Screen Recording** access: click **Open Settings**, turn on **Shotline**, and quit & reopen Shotline when prompted.
+4. Press **⌃⌥S** or **⌃⌥T**. The first time, Shotline asks for **Screen Recording** access: click **Open Settings**, turn on **Shotline**, and click **Quit & Reopen**.
 
-On first launch Shotline turns on **Launch at login** (you can turn this off in the menu or in Settings).
+### Switching from Lightshot
+
+Shotline uses **⌃⌥S** by default so it can run side-by-side with Lightshot (`⇧⌘9`). If you want Shotline to use **⇧⌘9** instead:
+
+1. Open Lightshot's **Preferences → Hotkeys** and disable or change its `⇧⌘9` shortcut (or quit/uninstall Lightshot).
+2. Open **Shotline → Settings… → Shortcuts** and choose **⇧⌘9** for *Capture screenshot*.
 
 ### Homebrew
 
 ```bash
 brew tap tikacrazy/tap
-brew trust tikacrazy/tap        # newer Homebrew versions ask you to trust third-party taps once
+brew trust tikacrazy/tap
 brew install --cask shotline
 ```
 
@@ -80,25 +90,40 @@ make install      # builds a universal app and installs it to /Applications
 | `make run` | Build and launch from the build folder |
 | `make install` / `make uninstall` | Install to or remove from `/Applications` |
 | `make dist` | Build a release zip in `dist/` |
-| `make test` | Run OCR and coordinate tests |
+| `make test` | Run OCR, coordinate, export, redaction, and annotation tests |
 | `make version` | Print the current version |
 
 ## 🧭 Usage
 
+### Overlay & Editor
+
 | Key | Action |
 |---|---|
-| ⌃⌥T | Capture text from a screen region (customizable in Settings) |
-| ⌃⌥⇧T | Capture the last region again |
-| esc | Cancel selection |
+| `⌃⌥S` | Capture screenshot (drag region, or hover & click a window) |
+| `⌃⌥T` | Capture text directly to clipboard |
+| `⌃⌥⇧T` | Capture the last text region again |
+| `⌘A` | Select entire screen (before dragging) |
+| `A` / `L` / `R` / `B` | Arrow / Line (`⇧` 45°) / Rectangle (`⇧` square) / Pixelate |
+| `⌘Z` / `⇧⌘Z` | Undo / Redo |
+| `⌫` | Delete selected annotation |
+| `↑ ↓ ← →` | Nudge frame by 1 pt (`⇧` for 10 pt) |
+| `⌘C` / `↩` / double-click | Copy image (with annotations) and close |
+| `⌘S` | Save image (with annotations) and close |
+| `⌘T` | Extract text from raw region (without annotations) |
+| `⌘P` | Pin floating image on screen |
+| `esc` | Cancel |
 
-You can also click the **text viewfinder icon** in the menu bar to read text from a copied image, open an image or PDF file, or re-copy your latest result.
+### Pinned images
+
+- **Drag** to move, **scroll or pinch** to zoom (25–400%), **double-click** to close.
+- **Right-click** for Copy, Save…, Capture Text, Opacity (100% / 75% / 50%), Close, or Close All Pinned Images.
 
 ## 🔒 Privacy
 
-- Captured screenshots live **only in memory** while Vision recognizes the text, and are released immediately afterward. Shotline never writes images to disk, not even temporary files.
-- **Screen Recording** permission is only used when you press the capture shortcut or choose **Capture Text** from the menu.
-- Recognition runs 100% locally on your Mac. Nothing is uploaded.
-- Its only network request is the optional daily update check to `api.github.com` for the latest Shotline release, without sending anything about you or your Mac. You can turn it off in Settings.
+- **No uploads**: Shotline has no upload or sharing feature.
+- **In-memory only**: captured images stay in RAM and are written to disk **only** when you click **Save**. No temporary files or screenshot history are stored on disk.
+- **Local OCR**: text and barcode recognition runs 100% on your Mac using Apple Vision.
+- Its only network request is the optional daily update check to `api.github.com` for the latest Shotline release. You can turn it off in Settings.
 
 ## 🗑 Uninstall
 
@@ -109,24 +134,21 @@ You can also click the **text viewfinder icon** in the menu bar to read text fro
 
 ```
 src/                  Objective-C sources
-  AppDelegate.m       Menu bar menu, shortcuts, capture → OCR → clipboard flow
-  TextRecognizer.m    On-device Vision OCR and barcode detection (no UI)
-  ScreenCapturer.m    ScreenCaptureKit multi-display capture and permission helpers
-  SelectionOverlay.m  Full-screen selection overlay per display
-  ResultHUD.m         Nonactivating result notification and quick text editor
+  AppDelegate.m       Menu bar menu, shortcuts, capture/OCR/save/pin orchestration
+  Annotations/        SLAnnotation, Arrow, Line, Rect, Pixelate, SLAnnotationDocument
+  EditorView.m        Interactive frame, handles, drawing, undo/redo
+  EditorToolbar.m     Horizontal action bar & vertical drawing palette
+  PinWindow.m         Floating always-on-top pinned image panels
+  ImageExporter.m     PNG/JPEG encoding with DPI metadata, pasteboard, smart naming
+  TextRecognizer.m    On-device Vision OCR and barcode detection
+  ScreenCapturer.m    ScreenCaptureKit multi-display & window capture
+  SelectionOverlay.m  Shared overlay for screenshot and text capture modes
+  ResultHUD.m         Nonactivating result & saved-file notification
   SettingsWindowController.m  The Settings window
-  HotkeyManager.m     Global shortcuts
-  UpdateChecker.m     Daily check for a new GitHub release
-Resources/            App icon and localizations
-scripts/              Icon rendering, OCR/coordinate tests, and release scripts
+Resources/            App icon and localizations (7 languages)
+scripts/              Icon rendering, automated tests, and release scripts
 build.sh, Makefile    Build without Xcode
 ```
-
-## 🤝 Contributing
-
-Issues and pull requests are welcome. The non-English translations other than Vietnamese were machine-assisted, so corrections from native speakers are very welcome.
-
-To release a new version, add a section to `CHANGELOG.md` and run `scripts/release.sh 1.2.0 --publish`. It builds the app on your Mac, then pushes and creates the GitHub release (with the [GitHub CLI](https://cli.github.com)).
 
 ## 🧠 How it was built
 
@@ -136,7 +158,7 @@ Sister apps: [Taskline](https://github.com/tikacrazy/taskline), a Windows-style 
 
 ## ⭐ Support
 
-Shotline is free. If it saves you from retyping text from an image, give the repo a ⭐, report bugs or share it with a friend. It really helps.
+Shotline is free. If it replaces your screenshot tool, give the repo a ⭐, report bugs or share it with a friend.
 
 ## 📄 License
 

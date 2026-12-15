@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Shotline: Capture text from anywhere on your Mac screen</title>
-<meta name="description" content="Shotline is a free, open-source macOS menu bar app that captures any region of your screen and copies the recognized text on-device.">
+<title>Shotline: Screenshots and text capture for your Mac</title>
+<meta name="description" content="Shotline is a free, open-source macOS menu bar app for Lightshot-style screenshots with annotations, true pixel redaction, floating pins, and on-device OCR—with zero uploads.">
 <meta property="og:title" content="Shotline">
-<meta property="og:description" content="Shotline is a free, open-source macOS menu bar app that captures any region of your screen and copies the recognized text on-device.">
+<meta property="og:description" content="Lightshot-style screenshots for your Mac, with on-device Vietnamese OCR and zero uploads.">
 <meta property="og:image" content="https://tikacrazy.github.io/shotline/screenshot.png">
 <link rel="icon" href="icon.png">
 <style>
@@ -22,7 +22,7 @@
   header { text-align:center; padding:72px 0 40px; }
   header img.icon { width:112px; height:112px; }
   h1 { font-size:44px; margin:12px 0 4px; letter-spacing:-0.02em; }
-  .tagline { font-size:20px; color:var(--muted); margin:0 auto 28px; max-width:620px; }
+  .tagline { font-size:20px; color:var(--muted); margin:0 auto 28px; max-width:640px; }
   .buttons { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
   .btn { display:inline-block; padding:12px 22px; border-radius:12px; font-weight:600; border:1px solid var(--line); color:var(--text); background:var(--card); }
   .btn.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
@@ -48,7 +48,7 @@
 <header class="wrap">
   <img class="icon" src="icon.png" alt="Shotline icon">
   <h1>Shotline</h1>
-  <p class="tagline">Capture text from anywhere on your Mac screen. Select any region, copy text or QR codes on-device, free and open source.</p>
+  <p class="tagline">Lightshot-style screenshots for your Mac, with on-device Vietnamese OCR, pixel redaction, floating pins, and zero uploads.</p>
   <div class="buttons">
     <a class="btn primary" href="https://github.com/tikacrazy/shotline/releases/latest">⬇️ Download for macOS</a>
     <a class="btn" href="https://github.com/tikacrazy/shotline">View on GitHub</a>
@@ -56,17 +56,17 @@
   <p class="meta">Free and open source (MIT) · macOS 14 or later · Apple Silicon and Intel</p>
 </header>
 
-<div class="wrap shot"><img src="screenshot.png" alt="Shotline selecting a region on screen with the copied-text notification"></div>
+<div class="wrap shot"><img src="screenshot.png" alt="Shotline editor overlay with annotations and pixelation"></div>
 
 <main class="wrap">
   <h2>Features</h2>
   <div class="grid">
-    <div class="card"><h3>🔍 Capture any region</h3><p>Press ⌃⌥T, drag over any image, video, or PDF, and the text is on your clipboard.</p></div>
-    <div class="card"><h3>🔁 Repeat last region</h3><p>Press ⌃⌥⇧T to re-OCR the same area without dragging again—great for subtitles or slides.</p></div>
-    <div class="card"><h3>📷 QR codes &amp; images</h3><p>Detects QR codes and barcodes too. You can also read text from copied images or image files without Screen Recording.</p></div>
-    <div class="card"><h3>🇻🇳 Multilingual OCR</h3><p>Powered by Apple Vision with Vietnamese diacritics, English, and dozens of other languages.</p></div>
-    <div class="card"><h3>🔒 Stays in memory</h3><p>Screenshots are never written to disk and never sent anywhere. Recognition runs 100% on your Mac.</p></div>
-    <div class="card"><h3>🪶 Tiny and native</h3><p>Plain Objective-C in the menu bar, 7 UI languages, light and dark.</p></div>
+    <div class="card"><h3>📸 Instant capture</h3><p>Press ⌃⌥S, drag a region or click any window, then adjust, annotate, copy, save, or pin.</p></div>
+    <div class="card"><h3>✏️ Arrows, boxes &amp; redaction</h3><p>Draw arrows, lines, and rectangles, or pixelate sensitive tokens—destroying underlying pixels for real.</p></div>
+    <div class="card"><h3>📌 Floating pins</h3><p>Pin screenshots above all windows, scroll to zoom, adjust opacity, or run OCR anytime.</p></div>
+    <div class="card"><h3>🔍 On-device OCR &amp; QR</h3><p>Press ⌃⌥T to copy text directly (including Vietnamese) or scan QR codes—no internet required.</p></div>
+    <div class="card"><h3>🔒 Zero uploads</h3><p>No cloud button, no public links. Images stay in RAM and are written to disk only when you click Save.</p></div>
+    <div class="card"><h3>🪶 Tiny and native</h3><p>Plain Objective-C in the menu bar, 7 UI languages, Retina-sharp PNG/JPEG export.</p></div>
   </div>
 
   <h2>Install</h2>
@@ -76,9 +76,9 @@
     <li>Shotline is free and not notarized by Apple, so macOS may say it can't verify the developer the first time. Open <b>System Settings → Privacy &amp; Security</b> and click <b>Open Anyway</b>, or run:
       <pre><code>xattr -dr com.apple.quarantine /Applications/Shotline.app</code></pre>
       Stuck? See the <a href="https://github.com/tikacrazy/tikacrazy/blob/main/help/install-mac-apps.md">step-by-step guide</a> (<a href="https://github.com/tikacrazy/tikacrazy/blob/main/help/install-mac-apps.vi.md">Tiếng Việt</a>).</li>
-    <li>Press <b>⌃⌥T</b>. The first time, turn on <b>Shotline</b> in <b>System Settings → Privacy &amp; Security → Screen Recording</b> and reopen the app.</li>
+    <li>Press <b>⌃⌥S</b> or <b>⌃⌥T</b>. The first time, turn on <b>Shotline</b> in <b>System Settings → Privacy &amp; Security → Screen Recording</b> and click <b>Quit &amp; Reopen</b>.</li>
   </ol>
-  <p class="note">Shotline runs entirely on your Mac and collects no data. Its only network request is a daily update check to GitHub, which you can turn off.</p>
+  <p class="note">Shotline runs entirely on your Mac and collects no data. Its only network request is an optional daily update check to GitHub.</p>
 </main>
 
 <footer class="wrap">
