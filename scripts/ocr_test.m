@@ -3,6 +3,7 @@
 #import "../src/TextRecognizer.h"
 #import "../src/ScreenCapturer.h"
 #import "../src/ImageExporter.h"
+#import "../src/Annotations/SLAnnotation.h"
 #import <ImageIO/ImageIO.h>
 
 static CGImageRef RenderTextImage(NSString *text, NSFont *font, NSColor *fg, NSColor *bg, CGSize size) {
@@ -261,6 +262,111 @@ int main(int argc, const char *argv[]) {
             NSRect hitMiss = [ScreenCapturer hitTestWindowRects:rects atPoint:NSMakePoint(10, 10)];
             if (!NSEqualRects(hitOverlap, front) || !NSEqualRects(hitBackOnly, back) || !NSIsEmptyRect(hitMiss)) {
                 NSLog(@"FAIL: Window hit-test");
+                failures++;
+            }
+        }
+
+        // 10. Annotation rendering + pixel check + undo/redo
+        {
+            // White background 400x300
+            CGImageRef bg = RenderTextImage(@"", [NSFont systemFontOfSize:12], [NSColor blackColor], [NSColor whiteColor], CGSizeMake(400, 300));
+            SLAnnotationDocument *doc = [[SLAnnotationDocument alloc] initWithSourceImage:bg];
+            CGImageRelease(bg);
+
+            SLRectAnnotation *rectAnn = [[SLRectAnnotation alloc] init];
+            rectAnn.color = [NSColor colorWithSRGBRed:1 green:0 blue:0 alpha:1];
+            rectAnn.lineWidth = 4.0;
+            rectAnn.rect = CGRectMake(50, 50, 200, 100);
+            [doc addAnnotation:rectAnn];
+
+            CGImageRef rendered = [doc renderedImage];
+            if (CGImageGetWidth(rendered) != 400 || CGImageGetHeight(rendered) != 300) {
+                NSLog(@"FAIL: renderedImage dimensions");
+                failures++;
+            }
+            // Sample pixel on rect border (50, 100 in Quartz bottom-left -> row = 300 - 1 - 100 = 199, col = 50)
+            // and center (150, 100 -> row = 199, col = 150)
+            NSBitmapImageRep *rep = [[NSBitmapImageRep alloc] initWithCGImage:rendered];
+            NSColor *borderPx = [[rep colorAtX:50 y:199] colorUsingColorSpace:[NSColorSpace sRGBColorSpace]];
+            NSColor *centerPx = [[rep colorAtX:150 y:199] colorUsingColorSpace:[NSColorSpace sRGBColorSpace]];
+            CGImageRelease(rendered);
+
+            if (borderPx.redComponent < 0.8 || borderPx.greenComponent > 0.2) {
+                NSLog(@"FAIL: expected red border pixel, got %@", borderPx);
+                failures++;
+            }
+            if (centerPx.redComponent < 0.9 || centerPx.greenComponent < 0.9 || centerPx.blueComponent < 0.9) {
+                NSLog(@"FAIL: expected white center pixel, got %@", centerPx);
+                failures++;
+            }
+
+            // Undo/Redo test: add 2 more (total 3), undo 2 -> 1, redo 1 -> 2
+            SLRectAnnotation *a2 = [[SLRectAnnotation alloc] init];
+            SLRectAnnotation *a3 = [[SLRectAnnotation alloc] init];
+            [doc addAnnotation:a2];
+            [doc addAnnotation:a3];
+            if (doc.annotations.count != 3) { NSLog(@"FAIL: expected 3 annotations"); failures++; }
+            [doc.undoManager undo];
+            [doc.undoManager undo];
+            if (doc.annotations.count != 1) { NSLog(@"FAIL: expected 1 annotation after 2 undos"); failures++; }
+            [doc.undoManager redo];
+            if (doc.annotations.count != 2) { NSLog(@"FAIL: expected 2 annotations after 1 redo"); failures++; }
+        }
+
+        // 11. Arrow endpoint pixel check
+        {
+            CGImageRef bg = RenderTextImage(@"", [NSFont systemFontOfSize:12], [NSColor blackColor], [NSColor whiteColor], CGSizeMake(200, 200));
+            SLAnnotationDocument *doc = [[SLAnnotationDocument alloc] initWithSourceImage:bg];
+            CGImageRelease(bg);
+
+            SLArrowAnnotation *arrow = [[SLArrowAnnotation alloc] init];
+            arrow.color = [NSColor colorWithSRGBRed:0 green:0 blue:1 alpha:1];
+            arrow.lineWidth = 6.0;
+            arrow.startPoint = CGPointMake(20, 20);
+            arrow.endPoint = CGPointMake(150, 150);
+            [doc addAnnotation:arrow];
+
+            CGImageRef rendered = [doc renderedImage];
+            NSBitmapImageRep *rep = [[NSBitmapImageRep alloc] initWithCGImage:rendered];
+            // Pixel slightly inside tip (148, 148 in Quartz -> y = 200 - 1 - 148 = 51)
+            NSColor *tipPx = [[rep colorAtX:148 y:51] colorUsingColorSpace:[NSColorSpace sRGBColorSpace]];
+            CGImageRelease(rendered);
+            if (tipPx.blueComponent < 0.8 || tipPx.redComponent > 0.2) {
+                NSLog(@"FAIL: arrow tip pixel not blue -> %@", tipPx);
+                failures++;
+            }
+        }
+
+        // 12. Pixelate must destroy text & have ~0 within-block variance
+        {
+            CGImageRef secretImg = RenderTextImage(@"SECRET 4242 4242",
+                                                   [NSFont systemFontOfSize:28],
+                                                   [NSColor blackColor], [NSColor whiteColor],
+                                                   CGSizeMake(440, 120));
+            SLAnnotationDocument *doc = [[SLAnnotationDocument alloc] initWithSourceImage:secretImg];
+            CGImageRelease(secretImg);
+
+            SLPixelateAnnotation *pix = [[SLPixelateAnnotation alloc] init];
+            pix.rect = CGRectMake(0, 0, 440, 120);
+            pix.blockSize = 14.0;
+            [doc addAnnotation:pix];
+
+            CGImageRef redacted = [doc renderedImage];
+            SLResult *ocrAfter = RunOCR(redacted, nil);
+            NSLog(@"[Redacted OCR] -> \"%@\"", ocrAfter.text);
+            if ([ocrAfter.text containsString:@"4242"] || [ocrAfter.text.uppercaseString containsString:@"SECRET"]) {
+                NSLog(@"FAIL: redacted text was still readable!");
+                failures++;
+            }
+
+            // Check within-block color variance in first 14x14 block (top-left of image: x=0..13, y=0..13)
+            NSBitmapImageRep *rep = [[NSBitmapImageRep alloc] initWithCGImage:redacted];
+            NSColor *c0 = [[rep colorAtX:2 y:2] colorUsingColorSpace:[NSColorSpace sRGBColorSpace]];
+            NSColor *c1 = [[rep colorAtX:10 y:10] colorUsingColorSpace:[NSColorSpace sRGBColorSpace]];
+            CGImageRelease(redacted);
+            double diff = fabs(c0.redComponent - c1.redComponent) + fabs(c0.greenComponent - c1.greenComponent) + fabs(c0.blueComponent - c1.blueComponent);
+            if (diff > 0.01) {
+                NSLog(@"FAIL: pixelate block not uniform (diff=%f)", diff);
                 failures++;
             }
         }

@@ -49,7 +49,7 @@ test:
 	@mkdir -p $(BUILD_DIR)
 	@clang -fobjc-arc -O2 -Wall -mmacosx-version-min=14.0 \
 		-framework Cocoa -framework Vision -framework CoreImage -framework CoreGraphics -framework ScreenCaptureKit -framework UniformTypeIdentifiers \
-		-Isrc scripts/ocr_test.m src/TextRecognizer.m src/ScreenCapturer.m src/ImageExporter.m src/Prefs.m src/HotkeyManager.m \
+		-Isrc scripts/ocr_test.m src/TextRecognizer.m src/ScreenCapturer.m src/ImageExporter.m src/Annotations/SLAnnotation.m src/Prefs.m src/HotkeyManager.m \
 		-framework Carbon -o $(BUILD_DIR)/ocr_test
 	@$(BUILD_DIR)/ocr_test
 

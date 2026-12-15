@@ -36,6 +36,7 @@ clang -fobjc-arc -O2 -Wall \
     -framework CoreImage \
     -I"$PROJECT_DIR/src" \
     "$PROJECT_DIR"/src/*.m \
+    "$PROJECT_DIR"/src/Annotations/*.m \
     -o "$MACOS_DIR/$APP_NAME"
 
 echo "==> [2/3] Copying Info.plist and resources"

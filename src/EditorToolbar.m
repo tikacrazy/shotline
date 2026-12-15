@@ -1,5 +1,6 @@
 #import "EditorToolbar.h"
 #import "Localization.h"
+#import "Prefs.h"
 
 @implementation EditorToolbar
 
@@ -76,8 +77,7 @@
     ]];
 
     [self layoutSubtreeIfNeeded];
-    NSSize fit = self.fittingSize;
-    [self setFrameSize:fit];
+    [self setFrameSize:self.fittingSize];
 }
 
 - (void)positionRelativeToSelection:(NSRect)selectionRect inBounds:(NSRect)bounds {
@@ -87,7 +87,6 @@
     if (x < margin) x = NSMinX(selectionRect);
     x = MAX(margin, MIN(bounds.size.width - sz.width - margin, x));
 
-    // Prefer below selection; if near bottom edge, place above; otherwise inside bottom.
     CGFloat y = NSMinY(selectionRect) - sz.height - margin;
     if (y < margin) {
         CGFloat aboveY = NSMaxY(selectionRect) + margin;
@@ -106,5 +105,243 @@
 - (void)doOCR:(id)sender { if (self.onOCR) self.onOCR(); }
 - (void)doPin:(id)sender { if (self.onPin) self.onPin(); }
 - (void)doClose:(id)sender { if (self.onClose) self.onClose(); }
+
+@end
+
+#pragma mark - EditorDrawToolbar
+
+@implementation EditorDrawToolbar {
+    NSMutableArray<NSButton *> *_toolButtons;
+    NSMutableArray<NSButton *> *_colorButtons;
+    NSMutableArray<NSButton *> *_widthButtons;
+    NSButton *_undoBtn;
+    NSButton *_redoBtn;
+}
+
++ (NSArray<NSColor *> *)paletteColors {
+    return @[
+        [NSColor systemRedColor],
+        [NSColor systemOrangeColor],
+        [NSColor systemYellowColor],
+        [NSColor systemGreenColor],
+        [NSColor systemBlueColor],
+        [NSColor whiteColor],
+    ];
+}
+
++ (NSArray<NSNumber *> *)pointWidths {
+    return @[@2.0, @4.0, @7.0];
+}
+
+- (instancetype)initWithFrame:(NSRect)frameRect {
+    self = [super initWithFrame:frameRect];
+    if (self) {
+        self.material = NSVisualEffectMaterialHUDWindow;
+        self.blendingMode = NSVisualEffectBlendingModeWithinWindow;
+        self.state = NSVisualEffectStateActive;
+        self.appearance = [NSAppearance appearanceNamed:NSAppearanceNameVibrantDark];
+        self.wantsLayer = YES;
+        self.layer.cornerRadius = 10;
+        self.layer.masksToBounds = YES;
+        self.layer.borderWidth = 0.5;
+        self.layer.borderColor = [NSColor colorWithWhite:1 alpha:0.18].CGColor;
+
+        NSUserDefaults *ud = [NSUserDefaults standardUserDefaults];
+        _selectedTool = SLDrawToolArrow;
+        _colorIndex = MAX(0, MIN(5, [ud integerForKey:ShotlineToolColorIndexKey]));
+        _widthIndex = MAX(0, MIN(2, [ud integerForKey:ShotlineToolWidthIndexKey]));
+        [self buildUI];
+        [self refreshSelectionStates];
+    }
+    return self;
+}
+
+- (NSColor *)currentColor {
+    NSArray<NSColor *> *colors = [EditorDrawToolbar paletteColors];
+    return colors[(NSUInteger)MAX(0, MIN((NSInteger)colors.count - 1, _colorIndex))];
+}
+
+- (CGFloat)currentPointWidth {
+    NSArray<NSNumber *> *widths = [EditorDrawToolbar pointWidths];
+    return widths[(NSUInteger)MAX(0, MIN((NSInteger)widths.count - 1, _widthIndex))].doubleValue;
+}
+
+- (NSButton *)iconButton:(NSString *)symbol tooltip:(NSString *)tooltip tag:(NSInteger)tag action:(SEL)action {
+    NSButton *b = [NSButton buttonWithImage:[NSImage imageWithSystemSymbolName:symbol accessibilityDescription:tooltip]
+                                     target:self
+                                     action:action];
+    b.bordered = NO;
+    b.tag = tag;
+    b.toolTip = tooltip;
+    b.wantsLayer = YES;
+    b.layer.cornerRadius = 6;
+    [b.widthAnchor constraintEqualToConstant:28].active = YES;
+    [b.heightAnchor constraintEqualToConstant:28].active = YES;
+    return b;
+}
+
+- (void)buildUI {
+    _toolButtons = [NSMutableArray array];
+    _colorButtons = [NSMutableArray array];
+    _widthButtons = [NSMutableArray array];
+
+    NSStackView *stack = [[NSStackView alloc] init];
+    stack.orientation = NSUserInterfaceLayoutOrientationVertical;
+    stack.alignment = NSLayoutAttributeCenterX;
+    stack.spacing = 4;
+    stack.translatesAutoresizingMaskIntoConstraints = NO;
+    [self addSubview:stack];
+
+    NSArray *tools = @[
+        @[@"arrow.up.right", [NSString stringWithFormat:@"%@ (A)", L(@"Arrow")]],
+        @[@"line.diagonal", [NSString stringWithFormat:@"%@ (L)", L(@"Line")]],
+        @[@"rectangle", [NSString stringWithFormat:@"%@ (R)", L(@"Rectangle")]],
+        @[@"checkerboard.rectangle", [NSString stringWithFormat:@"%@ (B)", L(@"Pixelate")]],
+    ];
+    for (NSInteger i = 0; i < (NSInteger)tools.count; i++) {
+        NSButton *b = [self iconButton:tools[i][0] tooltip:tools[i][1] tag:i action:@selector(pickTool:)];
+        [_toolButtons addObject:b];
+        [stack addArrangedSubview:b];
+    }
+
+    NSBox *sep1 = [[NSBox alloc] init];
+    sep1.boxType = NSBoxSeparator;
+    [sep1.widthAnchor constraintEqualToConstant:22].active = YES;
+    [stack addArrangedSubview:sep1];
+
+    // 6 color dots
+    NSArray<NSColor *> *colors = [EditorDrawToolbar paletteColors];
+    for (NSInteger i = 0; i < (NSInteger)colors.count; i++) {
+        NSButton *cb = [NSButton buttonWithTitle:@"" target:self action:@selector(pickColor:)];
+        cb.bordered = NO;
+        cb.tag = i;
+        cb.wantsLayer = YES;
+        cb.layer.cornerRadius = 9;
+        cb.layer.backgroundColor = colors[i].CGColor;
+        cb.layer.borderColor = [NSColor whiteColor].CGColor;
+        [cb.widthAnchor constraintEqualToConstant:18].active = YES;
+        [cb.heightAnchor constraintEqualToConstant:18].active = YES;
+        [_colorButtons addObject:cb];
+        [stack addArrangedSubview:cb];
+    }
+
+    NSBox *sep2 = [[NSBox alloc] init];
+    sep2.boxType = NSBoxSeparator;
+    [sep2.widthAnchor constraintEqualToConstant:22].active = YES;
+    [stack addArrangedSubview:sep2];
+
+    // 3 stroke widths
+    NSArray<NSNumber *> *dots = @[@4.0, @7.0, @11.0];
+    for (NSInteger i = 0; i < (NSInteger)dots.count; i++) {
+        NSButton *wb = [NSButton buttonWithTitle:@"" target:self action:@selector(pickWidth:)];
+        wb.bordered = NO;
+        wb.tag = i;
+        wb.wantsLayer = YES;
+        wb.layer.cornerRadius = 6;
+        [wb.widthAnchor constraintEqualToConstant:28].active = YES;
+        [wb.heightAnchor constraintEqualToConstant:22].active = YES;
+
+        CGFloat d = dots[i].doubleValue;
+        NSImage *dotImg = [NSImage imageWithSize:NSMakeSize(16, 16) flipped:NO drawingHandler:^BOOL(NSRect dstRect) {
+            [[NSColor whiteColor] setFill];
+            [[NSBezierPath bezierPathWithOvalInRect:NSMakeRect((16 - d) / 2.0, (16 - d) / 2.0, d, d)] fill];
+            return YES;
+        }];
+        wb.image = dotImg;
+        [_widthButtons addObject:wb];
+        [stack addArrangedSubview:wb];
+    }
+
+    NSBox *sep3 = [[NSBox alloc] init];
+    sep3.boxType = NSBoxSeparator;
+    [sep3.widthAnchor constraintEqualToConstant:22].active = YES;
+    [stack addArrangedSubview:sep3];
+
+    _undoBtn = [self iconButton:@"arrow.uturn.backward" tooltip:[NSString stringWithFormat:@"%@ (⌘Z)", L(@"Undo")] tag:0 action:@selector(doUndo:)];
+    _redoBtn = [self iconButton:@"arrow.uturn.forward" tooltip:[NSString stringWithFormat:@"%@ (⇧⌘Z)", L(@"Redo")] tag:0 action:@selector(doRedo:)];
+    [stack addArrangedSubview:_undoBtn];
+    [stack addArrangedSubview:_redoBtn];
+
+    [NSLayoutConstraint activateConstraints:@[
+        [stack.topAnchor constraintEqualToAnchor:self.topAnchor constant:8],
+        [stack.bottomAnchor constraintEqualToAnchor:self.bottomAnchor constant:-8],
+        [stack.leadingAnchor constraintEqualToAnchor:self.leadingAnchor constant:5],
+        [stack.trailingAnchor constraintEqualToAnchor:self.trailingAnchor constant:-5],
+    ]];
+
+    [self layoutSubtreeIfNeeded];
+    [self setFrameSize:self.fittingSize];
+}
+
+- (void)refreshSelectionStates {
+    for (NSButton *b in _toolButtons) {
+        BOOL sel = (b.tag == _selectedTool);
+        b.layer.backgroundColor = sel ? [NSColor systemPurpleColor].CGColor : [NSColor clearColor].CGColor;
+        b.contentTintColor = [NSColor whiteColor];
+    }
+    for (NSButton *b in _colorButtons) {
+        BOOL sel = (b.tag == _colorIndex);
+        b.layer.borderWidth = sel ? 2.5 : 0.8;
+        b.layer.borderColor = sel ? [NSColor whiteColor].CGColor : [NSColor colorWithWhite:1 alpha:0.35].CGColor;
+    }
+    for (NSButton *b in _widthButtons) {
+        BOOL sel = (b.tag == _widthIndex);
+        b.layer.backgroundColor = sel ? [NSColor colorWithWhite:1 alpha:0.22].CGColor : [NSColor clearColor].CGColor;
+    }
+}
+
+- (void)setSelectedTool:(SLDrawTool)selectedTool {
+    _selectedTool = selectedTool;
+    [self refreshSelectionStates];
+}
+
+- (void)setUndoEnabled:(BOOL)undoEnabled redoEnabled:(BOOL)redoEnabled {
+    _undoBtn.enabled = undoEnabled;
+    _redoBtn.enabled = redoEnabled;
+}
+
+- (void)pickTool:(NSButton *)sender {
+    _selectedTool = (SLDrawTool)sender.tag;
+    [self refreshSelectionStates];
+    if (self.onToolChanged) self.onToolChanged(_selectedTool);
+}
+
+- (void)pickColor:(NSButton *)sender {
+    _colorIndex = sender.tag;
+    [[NSUserDefaults standardUserDefaults] setInteger:_colorIndex forKey:ShotlineToolColorIndexKey];
+    [self refreshSelectionStates];
+    if (self.onColorChanged) self.onColorChanged([self currentColor]);
+}
+
+- (void)pickWidth:(NSButton *)sender {
+    _widthIndex = sender.tag;
+    [[NSUserDefaults standardUserDefaults] setInteger:_widthIndex forKey:ShotlineToolWidthIndexKey];
+    [self refreshSelectionStates];
+    if (self.onWidthChanged) self.onWidthChanged([self currentPointWidth]);
+}
+
+- (void)doUndo:(id)sender { if (self.onUndo) self.onUndo(); }
+- (void)doRedo:(id)sender { if (self.onRedo) self.onRedo(); }
+
+- (void)positionRelativeToSelection:(NSRect)selectionRect inBounds:(NSRect)bounds {
+    NSSize sz = self.fittingSize;
+    CGFloat margin = 8;
+
+    // Prefer right of selection; if near right edge, place on left; otherwise inside right edge.
+    CGFloat x = NSMaxX(selectionRect) + margin;
+    if (x + sz.width > bounds.size.width - margin) {
+        CGFloat leftX = NSMinX(selectionRect) - sz.width - margin;
+        if (leftX >= margin) {
+            x = leftX;
+        } else {
+            x = MAX(margin, NSMaxX(selectionRect) - sz.width - margin);
+        }
+    }
+    x = MAX(margin, MIN(bounds.size.width - sz.width - margin, x));
+
+    CGFloat y = NSMaxY(selectionRect) - sz.height;
+    y = MAX(margin, MIN(bounds.size.height - sz.height - margin, y));
+    [self setFrame:NSMakeRect(round(x), round(y), sz.width, sz.height)];
+}
 
 @end
