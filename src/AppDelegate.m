@@ -378,6 +378,11 @@ static NSString * const kDidSetupLoginKey = @"TextlineDidSetupLoginItem";
         [menu addItem:[NSMenuItem separatorItem]];
     }
 
+    NSMenuItem *login = [[NSMenuItem alloc] initWithTitle:L(@"Launch at login") action:@selector(onToggleLaunchAtLogin:) keyEquivalent:@""];
+    login.target = self;
+    login.state = (SMAppService.mainAppService.status == SMAppServiceStatusEnabled) ? NSControlStateValueOn : NSControlStateValueOff;
+    [menu addItem:login];
+
     NSMenuItem *settings = [[NSMenuItem alloc] initWithTitle:L(@"Settings…") action:@selector(onSettings:) keyEquivalent:@","];
     settings.target = self;
     [menu addItem:settings];
@@ -394,6 +399,15 @@ static NSString * const kDidSetupLoginKey = @"TextlineDidSetupLoginItem";
 
     NSMenuItem *quit = [[NSMenuItem alloc] initWithTitle:L(@"Quit") action:@selector(terminate:) keyEquivalent:@"q"];
     [menu addItem:quit];
+}
+
+- (void)onToggleLaunchAtLogin:(id)sender {
+    NSError *err = nil;
+    if (SMAppService.mainAppService.status == SMAppServiceStatusEnabled) {
+        [SMAppService.mainAppService unregisterAndReturnError:&err];
+    } else {
+        [SMAppService.mainAppService registerAndReturnError:&err];
+    }
 }
 
 - (void)onSettings:(id)sender {
