@@ -7,6 +7,10 @@ typedef NS_ENUM(NSInteger, SLDrawTool) {
     SLDrawToolLine,
     SLDrawToolRect,
     SLDrawToolPixelate,
+    SLDrawToolFreehand,
+    SLDrawToolHighlight,
+    SLDrawToolText,
+    SLDrawToolStep,
 };
 
 /// Horizontal action bar placed below (or above) the selection in EditorView.
@@ -38,6 +42,7 @@ typedef NS_ENUM(NSInteger, SLDrawTool) {
 + (NSArray<NSColor *> *)paletteColors;
 - (NSColor *)currentColor;
 - (CGFloat)currentPointWidth;
+- (CGFloat)currentFontPointSize;
 
 - (void)setUndoEnabled:(BOOL)undoEnabled redoEnabled:(BOOL)redoEnabled;
 - (void)positionRelativeToSelection:(NSRect)selectionRect inBounds:(NSRect)bounds;

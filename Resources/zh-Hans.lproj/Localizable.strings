@@ -96,6 +96,11 @@
 "This shortcut is used by another app." = "此快捷键正被其他应用占用。";
 "Undo" = "撤销";
 "Undo / Redo" = "撤销 / 重做";
+"Highlighter" = "荧光笔";
+"More tools: Pen, Highlighter, Text, Step Number" = "更多工具：画笔、荧光笔、文字、步骤序号";
+"Pen" = "画笔";
+"Step Number" = "步骤序号";
+"Text Tool" = "文字工具";
 "Version %@" = "版本 %@";
 "Works in every app." = "在所有应用中均可使用。";
 "You have the latest version (%@)." = "你已是最新版本（%@）。";

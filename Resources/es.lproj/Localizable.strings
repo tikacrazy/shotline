@@ -96,6 +96,11 @@
 "This shortcut is used by another app." = "Este atajo lo usa otra app.";
 "Undo" = "Deshacer";
 "Undo / Redo" = "Deshacer / Rehacer";
+"Highlighter" = "Resaltador";
+"More tools: Pen, Highlighter, Text, Step Number" = "Más herramientas: Lápiz, Resaltador, Texto, Paso";
+"Pen" = "Lápiz";
+"Step Number" = "Número de paso";
+"Text Tool" = "Texto";
 "Version %@" = "Versión %@";
 "Works in every app." = "Funciona en todas las apps.";
 "You have the latest version (%@)." = "Tienes la última versión (%@).";

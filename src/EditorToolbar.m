@@ -133,6 +133,10 @@
     return @[@2.0, @4.0, @7.0];
 }
 
++ (NSArray<NSNumber *> *)fontPointSizes {
+    return @[@15.0, @20.0, @28.0];
+}
+
 - (instancetype)initWithFrame:(NSRect)frameRect {
     self = [super initWithFrame:frameRect];
     if (self) {
@@ -166,6 +170,11 @@
     return widths[(NSUInteger)MAX(0, MIN((NSInteger)widths.count - 1, _widthIndex))].doubleValue;
 }
 
+- (CGFloat)currentFontPointSize {
+    NSArray<NSNumber *> *sizes = [EditorDrawToolbar fontPointSizes];
+    return sizes[(NSUInteger)MAX(0, MIN((NSInteger)sizes.count - 1, _widthIndex))].doubleValue;
+}
+
 - (NSButton *)iconButton:(NSString *)symbol tooltip:(NSString *)tooltip tag:(NSInteger)tag action:(SEL)action {
     NSButton *b = [NSButton buttonWithImage:[NSImage imageWithSystemSymbolName:symbol accessibilityDescription:tooltip]
                                      target:self
@@ -178,6 +187,14 @@
     [b.widthAnchor constraintEqualToConstant:28].active = YES;
     [b.heightAnchor constraintEqualToConstant:28].active = YES;
     return b;
+}
+
+- (NSStackView *)twoColumnRowWithLeft:(NSView *)left right:(NSView *)right spacing:(CGFloat)spacing {
+    NSStackView *row = [NSStackView stackViewWithViews:@[left, right]];
+    row.orientation = NSUserInterfaceLayoutOrientationHorizontal;
+    row.alignment = NSLayoutAttributeCenterY;
+    row.spacing = spacing;
+    return row;
 }
 
 - (void)buildUI {
@@ -193,80 +210,95 @@
     [self addSubview:stack];
 
     NSArray *tools = @[
-        @[@"arrow.up.right", [NSString stringWithFormat:@"%@ (A)", L(@"Arrow")]],
-        @[@"line.diagonal", [NSString stringWithFormat:@"%@ (L)", L(@"Line")]],
-        @[@"rectangle", [NSString stringWithFormat:@"%@ (R)", L(@"Rectangle")]],
-        @[@"checkerboard.rectangle", [NSString stringWithFormat:@"%@ (B)", L(@"Pixelate")]],
+        @[@"arrow.up.right",        [NSString stringWithFormat:@"%@ (A)", L(@"Arrow")]],
+        @[@"line.diagonal",         [NSString stringWithFormat:@"%@ (L)", L(@"Line")]],
+        @[@"rectangle",             [NSString stringWithFormat:@"%@ (R)", L(@"Rectangle")]],
+        @[@"checkerboard.rectangle",[NSString stringWithFormat:@"%@ (B)", L(@"Pixelate")]],
+        @[@"pencil.tip",            [NSString stringWithFormat:@"%@ (P)", L(@"Pen")]],
+        @[@"highlighter",           [NSString stringWithFormat:@"%@ (M)", L(@"Highlighter")]],
+        @[@"textformat",            [NSString stringWithFormat:@"%@ (T)", L(@"Text Tool")]],
+        @[@"1.circle",              [NSString stringWithFormat:@"%@ (N)", L(@"Step Number")]],
     ];
-    for (NSInteger i = 0; i < (NSInteger)tools.count; i++) {
-        NSButton *b = [self iconButton:tools[i][0] tooltip:tools[i][1] tag:i action:@selector(pickTool:)];
-        [_toolButtons addObject:b];
-        [stack addArrangedSubview:b];
+    for (NSInteger i = 0; i < (NSInteger)tools.count; i += 2) {
+        NSButton *b1 = [self iconButton:tools[i][0] tooltip:tools[i][1] tag:i action:@selector(pickTool:)];
+        NSButton *b2 = [self iconButton:tools[i + 1][0] tooltip:tools[i + 1][1] tag:i + 1 action:@selector(pickTool:)];
+        [_toolButtons addObject:b1];
+        [_toolButtons addObject:b2];
+        [stack addArrangedSubview:[self twoColumnRowWithLeft:b1 right:b2 spacing:4]];
     }
 
     NSBox *sep1 = [[NSBox alloc] init];
     sep1.boxType = NSBoxSeparator;
-    [sep1.widthAnchor constraintEqualToConstant:22].active = YES;
+    [sep1.widthAnchor constraintEqualToConstant:52].active = YES;
     [stack addArrangedSubview:sep1];
 
-    // 6 color dots
+    // 6 color dots in 2 columns x 3 rows
     NSArray<NSColor *> *colors = [EditorDrawToolbar paletteColors];
-    for (NSInteger i = 0; i < (NSInteger)colors.count; i++) {
-        NSButton *cb = [NSButton buttonWithTitle:@"" target:self action:@selector(pickColor:)];
-        cb.bordered = NO;
-        cb.tag = i;
-        cb.wantsLayer = YES;
-        cb.layer.cornerRadius = 9;
-        cb.layer.backgroundColor = colors[i].CGColor;
-        cb.layer.borderColor = [NSColor whiteColor].CGColor;
-        [cb.widthAnchor constraintEqualToConstant:18].active = YES;
-        [cb.heightAnchor constraintEqualToConstant:18].active = YES;
-        [_colorButtons addObject:cb];
-        [stack addArrangedSubview:cb];
+    for (NSInteger i = 0; i < (NSInteger)colors.count; i += 2) {
+        NSMutableArray<NSButton *> *pair = [NSMutableArray array];
+        for (NSInteger j = 0; j < 2; j++) {
+            NSInteger idx = i + j;
+            NSButton *cb = [NSButton buttonWithTitle:@"" target:self action:@selector(pickColor:)];
+            cb.bordered = NO;
+            cb.tag = idx;
+            cb.wantsLayer = YES;
+            cb.layer.cornerRadius = 9;
+            cb.layer.backgroundColor = colors[idx].CGColor;
+            cb.layer.borderColor = [NSColor whiteColor].CGColor;
+            [cb.widthAnchor constraintEqualToConstant:18].active = YES;
+            [cb.heightAnchor constraintEqualToConstant:18].active = YES;
+            [_colorButtons addObject:cb];
+            [pair addObject:cb];
+        }
+        [stack addArrangedSubview:[self twoColumnRowWithLeft:pair[0] right:pair[1] spacing:8]];
     }
 
     NSBox *sep2 = [[NSBox alloc] init];
     sep2.boxType = NSBoxSeparator;
-    [sep2.widthAnchor constraintEqualToConstant:22].active = YES;
+    [sep2.widthAnchor constraintEqualToConstant:52].active = YES;
     [stack addArrangedSubview:sep2];
 
-    // 3 stroke widths
-    NSArray<NSNumber *> *dots = @[@4.0, @7.0, @11.0];
+    // 3 stroke widths in one compact horizontal row
+    NSArray<NSNumber *> *dots = @[@4.0, @7.0, @10.0];
+    NSMutableArray<NSView *> *wViews = [NSMutableArray array];
     for (NSInteger i = 0; i < (NSInteger)dots.count; i++) {
         NSButton *wb = [NSButton buttonWithTitle:@"" target:self action:@selector(pickWidth:)];
         wb.bordered = NO;
         wb.tag = i;
         wb.wantsLayer = YES;
-        wb.layer.cornerRadius = 6;
-        [wb.widthAnchor constraintEqualToConstant:28].active = YES;
-        [wb.heightAnchor constraintEqualToConstant:22].active = YES;
+        wb.layer.cornerRadius = 5;
+        [wb.widthAnchor constraintEqualToConstant:18].active = YES;
+        [wb.heightAnchor constraintEqualToConstant:20].active = YES;
 
         CGFloat d = dots[i].doubleValue;
-        NSImage *dotImg = [NSImage imageWithSize:NSMakeSize(16, 16) flipped:NO drawingHandler:^BOOL(NSRect dstRect) {
+        NSImage *dotImg = [NSImage imageWithSize:NSMakeSize(14, 14) flipped:NO drawingHandler:^BOOL(NSRect dstRect) {
             [[NSColor whiteColor] setFill];
-            [[NSBezierPath bezierPathWithOvalInRect:NSMakeRect((16 - d) / 2.0, (16 - d) / 2.0, d, d)] fill];
+            [[NSBezierPath bezierPathWithOvalInRect:NSMakeRect((14 - d) / 2.0, (14 - d) / 2.0, d, d)] fill];
             return YES;
         }];
         wb.image = dotImg;
         [_widthButtons addObject:wb];
-        [stack addArrangedSubview:wb];
+        [wViews addObject:wb];
     }
+    NSStackView *wRow = [NSStackView stackViewWithViews:wViews];
+    wRow.orientation = NSUserInterfaceLayoutOrientationHorizontal;
+    wRow.spacing = 2;
+    [stack addArrangedSubview:wRow];
 
     NSBox *sep3 = [[NSBox alloc] init];
     sep3.boxType = NSBoxSeparator;
-    [sep3.widthAnchor constraintEqualToConstant:22].active = YES;
+    [sep3.widthAnchor constraintEqualToConstant:52].active = YES;
     [stack addArrangedSubview:sep3];
 
     _undoBtn = [self iconButton:@"arrow.uturn.backward" tooltip:[NSString stringWithFormat:@"%@ (⌘Z)", L(@"Undo")] tag:0 action:@selector(doUndo:)];
     _redoBtn = [self iconButton:@"arrow.uturn.forward" tooltip:[NSString stringWithFormat:@"%@ (⇧⌘Z)", L(@"Redo")] tag:0 action:@selector(doRedo:)];
-    [stack addArrangedSubview:_undoBtn];
-    [stack addArrangedSubview:_redoBtn];
+    [stack addArrangedSubview:[self twoColumnRowWithLeft:_undoBtn right:_redoBtn spacing:4]];
 
     [NSLayoutConstraint activateConstraints:@[
         [stack.topAnchor constraintEqualToAnchor:self.topAnchor constant:8],
         [stack.bottomAnchor constraintEqualToAnchor:self.bottomAnchor constant:-8],
-        [stack.leadingAnchor constraintEqualToAnchor:self.leadingAnchor constant:5],
-        [stack.trailingAnchor constraintEqualToAnchor:self.trailingAnchor constant:-5],
+        [stack.leadingAnchor constraintEqualToAnchor:self.leadingAnchor constant:6],
+        [stack.trailingAnchor constraintEqualToAnchor:self.trailingAnchor constant:-6],
     ]];
 
     [self layoutSubtreeIfNeeded];
@@ -327,7 +359,6 @@
     NSSize sz = self.fittingSize;
     CGFloat margin = 8;
 
-    // Prefer right of selection; if near right edge, place on left; otherwise inside right edge.
     CGFloat x = NSMaxX(selectionRect) + margin;
     if (x + sz.width > bounds.size.width - margin) {
         CGFloat leftX = NSMinX(selectionRect) - sz.width - margin;

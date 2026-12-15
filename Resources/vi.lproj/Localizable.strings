@@ -96,6 +96,11 @@
 "This shortcut is used by another app." = "Phím tắt này đang bị app khác dùng.";
 "Undo" = "Hoàn tác";
 "Undo / Redo" = "Hoàn tác / Làm lại";
+"Highlighter" = "Bút đánh dấu";
+"More tools: Pen, Highlighter, Text, Step Number" = "Thêm công cụ: Bút vẽ, Đánh dấu, Chữ, Số thứ tự";
+"Pen" = "Bút vẽ tự do";
+"Step Number" = "Số thứ tự";
+"Text Tool" = "Chữ";
 "Version %@" = "Phiên bản %@";
 "Works in every app." = "Dùng được trong mọi app.";
 "You have the latest version (%@)." = "Bạn đang dùng bản mới nhất (%@).";

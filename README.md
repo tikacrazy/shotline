@@ -33,7 +33,7 @@ Shotline gives you the same instant workflow on your Mac—press **⌃⌥S**, dr
 ## ✨ Features
 
 - **Instant capture (`⌃⌥S`)**: drag any region, hover & click a window to select it, or press **⌘A** for the full screen. Also supports **Capture Full Screen** and **Capture After 3 Seconds** from the menu bar.
-- **Inline editor**: resize with 8 handles or arrow keys (1 pt, `⇧` + arrow for 10 pt), draw **Arrows** (`A`), **Lines** (`L`, hold `⇧` for 45°), **Rectangles** (`R`, hold `⇧` for square), and **Pixelate** (`B`), with 6 colors, 3 stroke widths, and `⌘Z` / `⇧⌘Z` undo/redo.
+- **Inline editor**: resize with 8 handles or arrow keys (1 pt, `⇧` + arrow for 10 pt), draw **Arrows** (`A`), **Lines** (`L`, hold `⇧` for 45°), **Rectangles** (`R`, hold `⇧` for square), **Pixelate** (`B`), **Freehand Pen** (`P`), **Highlighter** (`M`, hold `⇧` for straight line), **Text** (`T`, with Vietnamese IME and double-click to edit), and **Step Numbers** (`N`), with 6 colors, 3 stroke/font sizes, drag-to-move, and `⌘Z` / `⇧⌘Z` undo/redo.
 - **Direct text capture (`⌃⌥T` & `⌃⌥⇧T`)**: drag a region to copy recognized text straight to your clipboard without opening the editor, or repeat the last text region.
 - **QR codes & barcodes**: copies the payload automatically, with an **Open Link** button for URLs.
 - **Read from copied image or file**: works without Screen Recording permission (PNG, JPEG, HEIC, TIFF, first page of PDF).
@@ -104,6 +104,7 @@ make install      # builds a universal app and installs it to /Applications
 | `⌃⌥⇧T` | Capture the last text region again |
 | `⌘A` | Select entire screen (before dragging) |
 | `A` / `L` / `R` / `B` | Arrow / Line (`⇧` 45°) / Rectangle (`⇧` square) / Pixelate |
+| `P` / `M` / `T` / `N` | Pen / Highlighter (`⇧` horizontal) / Text / Step Number |
 | `⌘Z` / `⇧⌘Z` | Undo / Redo |
 | `⌫` | Delete selected annotation |
 | `↑ ↓ ← →` | Nudge frame by 1 pt (`⇧` for 10 pt) |

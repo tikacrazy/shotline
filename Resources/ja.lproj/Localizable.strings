@@ -96,6 +96,11 @@
 "This shortcut is used by another app." = "このショートカットは他のアプリで使用されています。";
 "Undo" = "取り消す";
 "Undo / Redo" = "取り消す / やり直す";
+"Highlighter" = "蛍光ペン";
+"More tools: Pen, Highlighter, Text, Step Number" = "その他のツール: ペン、蛍光ペン、文字、連番";
+"Pen" = "ペン";
+"Step Number" = "連番";
+"Text Tool" = "文字ツール";
 "Version %@" = "バージョン %@";
 "Works in every app." = "すべてのアプリで動作します。";
 "You have the latest version (%@)." = "最新バージョン（%@）をお使いです。";

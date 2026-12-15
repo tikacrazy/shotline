@@ -96,6 +96,11 @@
 "This shortcut is used by another app." = "Dieser Kurzbefehl wird von einer anderen App verwendet.";
 "Undo" = "Widerrufen";
 "Undo / Redo" = "Widerrufen / Wiederholen";
+"Highlighter" = "Textmarker";
+"More tools: Pen, Highlighter, Text, Step Number" = "Weitere Werkzeuge: Stift, Marker, Text, Schrittnummer";
+"Pen" = "Stift";
+"Step Number" = "Schrittnummer";
+"Text Tool" = "Textwerkzeug";
 "Version %@" = "Version %@";
 "Works in every app." = "Funktioniert in jeder App.";
 "You have the latest version (%@)." = "Sie haben die neueste Version (%@).";

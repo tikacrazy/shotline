@@ -6,6 +6,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Added
+- Four new drawing tools in the editor: **Freehand Pen** (`P`), **Highlighter** (`M`, with `⇧` horizontal line and multiply blend), **Text** (`T`, with contrast outline, Vietnamese IME support, and double-click to edit), and **Step Numbers** (`N`, auto-incrementing 1, 2, 3…).
+- Drag any selected annotation to move it (with undo/redo).
+
 ## [1.0.1] - 2026-12-15
 
 ### Added

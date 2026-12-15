@@ -96,6 +96,11 @@
 "This shortcut is used by another app." = "This shortcut is used by another app.";
 "Undo" = "Undo";
 "Undo / Redo" = "Undo / Redo";
+"Highlighter" = "Highlighter";
+"More tools: Pen, Highlighter, Text, Step Number" = "More tools: Pen, Highlighter, Text, Step Number";
+"Pen" = "Pen";
+"Step Number" = "Step Number";
+"Text Tool" = "Text Tool";
 "Version %@" = "Version %@";
 "Works in every app." = "Works in every app.";
 "You have the latest version (%@)." = "You have the latest version (%@).";

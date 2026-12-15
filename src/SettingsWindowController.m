@@ -207,6 +207,7 @@
             [SettingsKit rowWithTitle:L(@"Capture the last text region again") subtitle:nil control:[SettingsKit keycaps:@[@"⌃", @"⌥", @"⇧", @"T"]]],
             [SettingsKit rowWithTitle:L(@"Select the entire screen") subtitle:nil control:[SettingsKit keycaps:@[@"⌘", @"A"]]],
             [SettingsKit rowWithTitle:L(@"Drawing tools: Arrow, Line, Rectangle, Pixelate") subtitle:nil control:[SettingsKit keycaps:@[@"A", @"L", @"R", @"B"]]],
+            [SettingsKit rowWithTitle:L(@"More tools: Pen, Highlighter, Text, Step Number") subtitle:nil control:[SettingsKit keycaps:@[@"P", @"M", @"T", @"N"]]],
             [SettingsKit rowWithTitle:L(@"Undo / Redo") subtitle:nil control:[SettingsKit keycaps:@[@"⌘", @"Z"]]],
             [SettingsKit rowWithTitle:L(@"Cancel") subtitle:nil control:[SettingsKit keycaps:@[@"Esc"]]],
         ]],

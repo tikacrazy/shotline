@@ -291,6 +291,9 @@
 
     _escMonitor = [NSEvent addLocalMonitorForEventsMatchingMask:NSEventMaskKeyDown handler:^NSEvent * _Nullable(NSEvent * _Nonnull event) {
         if (event.keyCode == 53) {
+            if ([[NSApp keyWindow].firstResponder isKindOfClass:[NSTextView class]]) {
+                return event; // Let inline text editor commit instead of closing the overlay
+            }
             SLOverlayOutcome *o = [[SLOverlayOutcome alloc] init];
             o.action = SLOverlayActionCancel;
             [weakSelf finishWithOutcome:o];

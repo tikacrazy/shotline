@@ -96,6 +96,11 @@
 "This shortcut is used by another app." = "Ce raccourci est utilisé par une autre app.";
 "Undo" = "Annuler";
 "Undo / Redo" = "Annuler / Rétablir";
+"Highlighter" = "Surligneur";
+"More tools: Pen, Highlighter, Text, Step Number" = "Plus d’outils : Stylo, Surligneur, Texte, Numéro";
+"Pen" = "Stylo";
+"Step Number" = "Numéro d’étape";
+"Text Tool" = "Texte";
 "Version %@" = "Version %@";
 "Works in every app." = "Fonctionne dans toutes les apps.";
 "You have the latest version (%@)." = "Vous disposez de la dernière version (%@).";

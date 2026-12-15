@@ -371,6 +371,189 @@ int main(int argc, const char *argv[]) {
             }
         }
 
+        // 13. Freehand pen test (800x600 scale-2 image)
+        {
+            CGImageRef bg = RenderTextImage(@"", [NSFont systemFontOfSize:12], [NSColor blackColor], [NSColor whiteColor], CGSizeMake(800, 600));
+            SLAnnotationDocument *doc = [[SLAnnotationDocument alloc] initWithSourceImage:bg];
+            CGImageRelease(bg);
+            CGImageRef baseline = [doc renderedImage];
+
+            SLFreehandAnnotation *pen = [[SLFreehandAnnotation alloc] init];
+            pen.color = [NSColor colorWithSRGBRed:0 green:0.5 blue:1 alpha:1];
+            pen.lineWidth = 8.0;
+            [pen addPoint:CGPointMake(100, 300) minDistance:0];
+            [pen addPoint:CGPointMake(300, 300) minDistance:1.5];
+            [pen addPoint:CGPointMake(500, 300) minDistance:1.5];
+            [doc addAnnotation:pen];
+
+            CGImageRef rendered = [doc renderedImage];
+            NSBitmapImageRep *rep = [[NSBitmapImageRep alloc] initWithCGImage:rendered];
+            // Point on stroke (300, 300 Quartz -> y = 600 - 1 - 300 = 299)
+            NSColor *onPx = [[rep colorAtX:300 y:299] colorUsingColorSpace:[NSColorSpace sRGBColorSpace]];
+            // Point far away (50, 50)
+            NSColor *offPx = [[rep colorAtX:50 y:50] colorUsingColorSpace:[NSColorSpace sRGBColorSpace]];
+            CGImageRelease(rendered);
+
+            if (onPx.blueComponent < 0.8 || onPx.redComponent > 0.2) {
+                NSLog(@"FAIL: freehand stroke pixel not blue -> %@", onPx);
+                failures++;
+            }
+            if (offPx.redComponent < 0.9 || offPx.greenComponent < 0.9 || offPx.blueComponent < 0.9) {
+                NSLog(@"FAIL: freehand background pixel changed -> %@", offPx);
+                failures++;
+            }
+
+            // Undo must restore exact original pixels
+            [doc.undoManager undo];
+            CGImageRef undone = [doc renderedImage];
+            NSData *origData = CFBridgingRelease(CGDataProviderCopyData(CGImageGetDataProvider(baseline)));
+            NSData *undoneData = CFBridgingRelease(CGDataProviderCopyData(CGImageGetDataProvider(undone)));
+            if (![origData isEqualToData:undoneData]) {
+                NSLog(@"FAIL: freehand undo did not match original pixels");
+                failures++;
+            }
+            CGImageRelease(undone);
+            CGImageRelease(baseline);
+        }
+
+        // 14. Highlighter test (multiply blend keeps dark text readable)
+        {
+            CGImageRef bg = RenderTextImage(@"Highlight readable text",
+                                            [NSFont systemFontOfSize:28],
+                                            [NSColor blackColor], [NSColor whiteColor],
+                                            CGSizeMake(500, 120));
+            SLAnnotationDocument *doc = [[SLAnnotationDocument alloc] initWithSourceImage:bg];
+            CGImageRelease(bg);
+            CGImageRef baseline = [doc renderedImage];
+
+            SLHighlightAnnotation *hl = [[SLHighlightAnnotation alloc] init];
+            hl.color = [NSColor colorWithSRGBRed:1 green:0.9 blue:0 alpha:1];
+            hl.lineWidth = 8.0; // renders 32px wide
+            [hl addPoint:CGPointMake(20, 65) minDistance:0];
+            [hl addPoint:CGPointMake(460, 65) minDistance:1.5];
+            [doc addAnnotation:hl];
+
+            CGImageRef rendered = [doc renderedImage];
+            NSBitmapImageRep *rep = [[NSBitmapImageRep alloc] initWithCGImage:rendered];
+            // Sample background pixel inside yellow highlight (e.g. top-right corner of highlight at x=450, y=55)
+            NSColor *bgYellow = [[rep colorAtX:450 y:55] colorUsingColorSpace:[NSColorSpace sRGBColorSpace]];
+            if (bgYellow.redComponent < 0.85 || bgYellow.greenComponent < 0.80 || bgYellow.blueComponent > 0.80) {
+                NSLog(@"FAIL: highlight background not pale yellow -> %@", bgYellow);
+                failures++;
+            }
+
+            // Find darkest pixel in text band to confirm text remains dark (< 0.3 luminance)
+            double minLum = 1.0;
+            for (NSInteger x = 30; x < 200; x += 2) {
+                for (NSInteger y = 40; y < 80; y += 2) {
+                    NSColor *c = [[rep colorAtX:x y:y] colorUsingColorSpace:[NSColorSpace sRGBColorSpace]];
+                    double lum = 0.299 * c.redComponent + 0.587 * c.greenComponent + 0.114 * c.blueComponent;
+                    if (lum < minLum) minLum = lum;
+                }
+            }
+            if (minLum >= 0.3) {
+                NSLog(@"FAIL: highlighted text not dark enough (minLum=%f)", minLum);
+                failures++;
+            }
+
+            SLResult *ocr = RunOCR(rendered, nil);
+            CGImageRelease(rendered);
+            NSLog(@"[Highlighted OCR] -> %@", ocr.text);
+            if (![ocr.text.lowercaseString containsString:@"readable"]) {
+                NSLog(@"FAIL: highlighted text unreadable by OCR");
+                failures++;
+            }
+
+            [doc.undoManager undo];
+            CGImageRef undone = [doc renderedImage];
+            NSData *origData = CFBridgingRelease(CGDataProviderCopyData(CGImageGetDataProvider(baseline)));
+            NSData *undoneData = CFBridgingRelease(CGDataProviderCopyData(CGImageGetDataProvider(undone)));
+            if (![origData isEqualToData:undoneData]) {
+                NSLog(@"FAIL: highlight undo did not match original pixels");
+                failures++;
+            }
+            CGImageRelease(undone);
+            CGImageRelease(baseline);
+        }
+
+        // 15. Text annotation test ("Xin chào thế giới")
+        {
+            CGImageRef bg = RenderTextImage(@"", [NSFont systemFontOfSize:12], [NSColor blackColor], [NSColor whiteColor], CGSizeMake(600, 160));
+            SLAnnotationDocument *doc = [[SLAnnotationDocument alloc] initWithSourceImage:bg];
+            CGImageRelease(bg);
+            CGImageRef baseline = [doc renderedImage];
+
+            SLTextAnnotation *ta = [[SLTextAnnotation alloc] init];
+            ta.text = @"Xin chào thế giới";
+            ta.origin = CGPointMake(40, 120);
+            ta.fontSize = 44.0;
+            ta.color = [NSColor systemRedColor];
+            [doc addAnnotation:ta];
+
+            CGImageRef rendered = [doc renderedImage];
+            SLRecognizeOptions *opts = [[SLRecognizeOptions alloc] init];
+            opts.preferredLanguage = @"vi";
+            SLResult *ocr = RunOCR(rendered, opts);
+            CGImageRelease(rendered);
+            NSLog(@"[TextAnnotation OCR] -> %@", ocr.text);
+            NSString *folded = [[ocr.text lowercaseString] stringByFoldingWithOptions:NSDiacriticInsensitiveSearch locale:nil];
+            if (![folded containsString:@"xin"] || ![folded containsString:@"chao"] || ![folded containsString:@"gioi"]) {
+                NSLog(@"FAIL: TextAnnotation OCR missing words -> %@", ocr.text);
+                failures++;
+            }
+
+            [doc.undoManager undo];
+            CGImageRef undone = [doc renderedImage];
+            NSData *origData = CFBridgingRelease(CGDataProviderCopyData(CGImageGetDataProvider(baseline)));
+            NSData *undoneData = CFBridgingRelease(CGDataProviderCopyData(CGImageGetDataProvider(undone)));
+            if (![origData isEqualToData:undoneData]) {
+                NSLog(@"FAIL: text undo did not match original pixels");
+                failures++;
+            }
+            CGImageRelease(undone);
+            CGImageRelease(baseline);
+        }
+
+        // 16. Step number annotation test (1, 2, 3 -> delete 2 -> next is 4 -> undo delete -> 2 returns)
+        {
+            CGImageRef bg = RenderTextImage(@"", [NSFont systemFontOfSize:12], [NSColor blackColor], [NSColor whiteColor], CGSizeMake(300, 200));
+            SLAnnotationDocument *doc = [[SLAnnotationDocument alloc] initWithSourceImage:bg];
+            CGImageRelease(bg);
+            CGImageRef baseline = [doc renderedImage];
+
+            SLStepAnnotation *s1 = [[SLStepAnnotation alloc] init]; s1.number = [doc nextStepNumber]; s1.center = CGPointMake(50, 100); [doc addAnnotation:s1];
+            SLStepAnnotation *s2 = [[SLStepAnnotation alloc] init]; s2.number = [doc nextStepNumber]; s2.center = CGPointMake(120, 100); [doc addAnnotation:s2];
+            SLStepAnnotation *s3 = [[SLStepAnnotation alloc] init]; s3.number = [doc nextStepNumber]; s3.center = CGPointMake(190, 100); [doc addAnnotation:s3];
+            [doc removeAnnotation:s2];
+            NSInteger nextAfterDelete = [doc nextStepNumber];
+            if (nextAfterDelete != 4) {
+                NSLog(@"FAIL: expected nextStepNumber 4 after deleting 2, got %ld", (long)nextAfterDelete);
+                failures++;
+            }
+            [doc.undoManager undo]; // undo delete -> s2 returns
+            BOOL has2 = NO;
+            for (SLAnnotation *a in doc.annotations) {
+                if ([a isKindOfClass:[SLStepAnnotation class]] && ((SLStepAnnotation *)a).number == 2) has2 = YES;
+            }
+            if (!has2) {
+                NSLog(@"FAIL: step 2 did not return after undo");
+                failures++;
+            }
+            // Undo s3, s2, s1 -> matches original pixels
+            [doc.undoManager undo];
+            [doc.undoManager undo];
+            [doc.undoManager undo];
+            CGImageRef undone = [doc renderedImage];
+            NSData *origData = CFBridgingRelease(CGDataProviderCopyData(CGImageGetDataProvider(baseline)));
+            NSData *undoneData = CFBridgingRelease(CGDataProviderCopyData(CGImageGetDataProvider(undone)));
+            if (![origData isEqualToData:undoneData]) {
+                NSLog(@"FAIL: step undo did not match original pixels");
+                failures++;
+            }
+            CGImageRelease(undone);
+            CGImageRelease(baseline);
+        }
+
         if (failures > 0) {
             NSLog(@"❌ %d test(s) failed", failures);
             return 1;

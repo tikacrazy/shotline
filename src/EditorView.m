@@ -6,6 +6,7 @@
 typedef NS_ENUM(NSInteger, SLDragHandle) {
     SLDragHandleNone = 0,
     SLDragHandleDraw,
+    SLDragHandleMoveAnnotation,
     SLDragHandleTopLeft,
     SLDragHandleTop,
     SLDragHandleTopRight,
@@ -16,6 +17,31 @@ typedef NS_ENUM(NSInteger, SLDragHandle) {
     SLDragHandleLeft,
 };
 
+@interface SLInlineTextView : NSTextView
+@property (nonatomic, copy) void (^onCommit)(void);
+@end
+
+@implementation SLInlineTextView
+
+- (void)keyDown:(NSEvent *)event {
+    NSEventModifierFlags mods = event.modifierFlags & NSEventModifierFlagDeviceIndependentFlagsMask;
+    // Esc or Cmd+Return finishes editing text
+    if (event.keyCode == 53 || ((mods & NSEventModifierFlagCommand) && (event.keyCode == 36 || event.keyCode == 76))) {
+        if (self.onCommit) self.onCommit();
+        return;
+    }
+    [super keyDown:event];
+}
+
+- (void)cancelOperation:(id)sender {
+    if (self.onCommit) self.onCommit();
+}
+
+@end
+
+@interface EditorView () <NSTextViewDelegate>
+@end
+
 @implementation EditorView {
     EditorToolbar *_toolbar;
     EditorDrawToolbar *_drawToolbar;
@@ -25,7 +51,14 @@ typedef NS_ENUM(NSInteger, SLDragHandle) {
 
     SLDragHandle _activeHandle;
     NSPoint _dragStartPoint;
+    NSPoint _dragPrevPoint;
     NSRect _dragStartRect;
+
+    // Inline text editor
+    SLInlineTextView *_activeTextView;
+    NSBox *_activeTextContainer;
+    SLTextAnnotation *_editingTextAnnotation; // nil when creating new
+    NSPoint _textAnchorViewTopLeft;
 }
 
 - (instancetype)initWithFrame:(NSRect)frameRect
@@ -52,6 +85,9 @@ typedef NS_ENUM(NSInteger, SLDragHandle) {
 
         _drawToolbar.onUndo = ^{ [weakSelf performUndo]; };
         _drawToolbar.onRedo = ^{ [weakSelf performRedo]; };
+        _drawToolbar.onToolChanged = ^(SLDrawTool tool) {
+            [weakSelf commitActiveTextEditor];
+        };
 
         [self addSubview:_toolbar];
         [self addSubview:_drawToolbar];
@@ -95,6 +131,7 @@ typedef NS_ENUM(NSInteger, SLDragHandle) {
 }
 
 - (void)triggerCopy {
+    [self commitActiveTextEditor];
     CGImageRef img = [_doc renderedImage];
     if (!img) return;
     if (self.onCopy) self.onCopy(img, [self displayScale], _selectionRect);
@@ -102,6 +139,7 @@ typedef NS_ENUM(NSInteger, SLDragHandle) {
 }
 
 - (void)triggerSave {
+    [self commitActiveTextEditor];
     CGImageRef img = [_doc renderedImage];
     if (!img) return;
     if (self.onSave) self.onSave(img, [self displayScale], _selectionRect);
@@ -109,12 +147,14 @@ typedef NS_ENUM(NSInteger, SLDragHandle) {
 }
 
 - (void)triggerOCR {
+    [self commitActiveTextEditor];
     CGImageRef raw = _doc.sourceImage;
     if (!raw) return;
     if (self.onOCR) self.onOCR(raw, _selectionRect);
 }
 
 - (void)triggerPin {
+    [self commitActiveTextEditor];
     CGImageRef img = [_doc renderedImage];
     if (!img) return;
     if (self.onPin) self.onPin(img, [self displayScale], _selectionRect);
@@ -122,6 +162,7 @@ typedef NS_ENUM(NSInteger, SLDragHandle) {
 }
 
 - (void)performUndo {
+    if (_activeTextView) return;
     if (_doc.undoManager.canUndo) {
         [_doc.undoManager undo];
         _selectedAnnotation = nil;
@@ -131,6 +172,7 @@ typedef NS_ENUM(NSInteger, SLDragHandle) {
 }
 
 - (void)performRedo {
+    if (_activeTextView) return;
     if (_doc.undoManager.canRedo) {
         [_doc.undoManager redo];
         _selectedAnnotation = nil;
@@ -139,18 +181,132 @@ typedef NS_ENUM(NSInteger, SLDragHandle) {
     }
 }
 
+#pragma mark - Inline Text Editor
+
+- (void)beginTextEditingAtViewPoint:(NSPoint)viewTopLeft existing:(nullable SLTextAnnotation *)existing {
+    [self commitActiveTextEditor];
+
+    CGFloat scale = [self displayScale];
+    CGFloat fontPt = existing ? (existing.fontSize / scale) : [_drawToolbar currentFontPointSize];
+    NSColor *color = existing ? existing.color : [_drawToolbar currentColor];
+    NSString *initialText = existing ? existing.text : @"";
+
+    _editingTextAnnotation = existing;
+    if (existing) {
+        _textAnchorViewTopLeft = NSMakePoint(_selectionRect.origin.x + existing.origin.x / scale,
+                                             _selectionRect.origin.y + existing.origin.y / scale);
+        // Hide the existing annotation while editing it
+        [_doc removeAnnotation:existing];
+        // Don't leave an extra undo entry for temporary hide; we'll manage it on commit
+        [_doc.undoManager removeAllActionsWithTarget:_doc];
+    } else {
+        _textAnchorViewTopLeft = viewTopLeft;
+    }
+
+    CGFloat boxW = MAX(140, MIN(360, NSMaxX(_selectionRect) - _textAnchorViewTopLeft.x - 6));
+    CGFloat boxH = MAX(fontPt * 1.6 + 12, 36);
+    CGFloat boxY = MAX(NSMinY(_selectionRect) + 4, _textAnchorViewTopLeft.y - boxH);
+
+    NSBox *container = [[NSBox alloc] initWithFrame:NSMakeRect(_textAnchorViewTopLeft.x, boxY, boxW, boxH)];
+    container.boxType = NSBoxCustom;
+    container.borderWidth = 1.0;
+    container.borderColor = [NSColor colorWithWhite:1 alpha:0.75];
+    container.fillColor = [NSColor colorWithWhite:0 alpha:0.25];
+    container.cornerRadius = 4;
+    container.contentViewMargins = NSZeroSize;
+
+    SLInlineTextView *tv = [[SLInlineTextView alloc] initWithFrame:NSMakeRect(2, 2, boxW - 4, boxH - 4)];
+    tv.drawsBackground = NO;
+    tv.richText = NO;
+    tv.automaticQuoteSubstitutionEnabled = NO;
+    tv.automaticDashSubstitutionEnabled = NO;
+    tv.font = [NSFont boldSystemFontOfSize:fontPt];
+    tv.textColor = color;
+    tv.insertionPointColor = [NSColor whiteColor];
+    tv.string = initialText;
+    tv.delegate = self;
+    tv.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+
+    __weak EditorView *weakSelf = self;
+    tv.onCommit = ^{ [weakSelf commitActiveTextEditor]; };
+
+    [container addSubview:tv];
+    [self addSubview:container];
+    _activeTextContainer = container;
+    _activeTextView = tv;
+    [self resizeTextContainerToFit];
+    [self.window makeFirstResponder:tv];
+    [tv setSelectedRange:NSMakeRange(tv.string.length, 0)];
+}
+
+- (void)resizeTextContainerToFit {
+    if (!_activeTextView || !_activeTextContainer) return;
+    [_activeTextView.layoutManager ensureLayoutForTextContainer:_activeTextView.textContainer];
+    NSRect used = [_activeTextView.layoutManager usedRectForTextContainer:_activeTextView.textContainer];
+    CGFloat maxW = MAX(120, NSMaxX(_selectionRect) - _textAnchorViewTopLeft.x - 6);
+    CGFloat w = MAX(120, MIN(maxW, ceil(used.size.width) + 24));
+    CGFloat h = MAX(32, ceil(used.size.height) + 12);
+    CGFloat y = MAX(NSMinY(_selectionRect) + 4, _textAnchorViewTopLeft.y - h);
+    _activeTextContainer.frame = NSMakeRect(_textAnchorViewTopLeft.x, y, w, h);
+    _activeTextView.frame = NSMakeRect(2, 2, w - 4, h - 4);
+}
+
+- (void)textDidChange:(NSNotification *)notification {
+    [self resizeTextContainerToFit];
+}
+
+- (void)commitActiveTextEditor {
+    if (!_activeTextView) return;
+    SLInlineTextView *tv = _activeTextView;
+    NSBox *container = _activeTextContainer;
+    SLTextAnnotation *existing = _editingTextAnnotation;
+
+    _activeTextView = nil;
+    _activeTextContainer = nil;
+    _editingTextAnnotation = nil;
+
+    NSString *str = [tv.string stringByTrimmingCharactersInSet:[NSCharacterSet newlineCharacterSet]];
+    CGFloat scale = [self displayScale];
+    CGPoint originPx = CGPointMake((container.frame.origin.x - _selectionRect.origin.x) * scale,
+                                   (NSMaxY(container.frame) - _selectionRect.origin.y) * scale);
+
+    [container removeFromSuperview];
+    [self.window makeFirstResponder:self];
+
+    if (str.length > 0) {
+        if (existing) {
+            existing.text = str;
+            existing.origin = originPx;
+            existing.fontSize = tv.font.pointSize * scale;
+            existing.color = tv.textColor;
+            existing.maxWidth = (NSMaxX(_selectionRect) - container.frame.origin.x) * scale;
+            [_doc addAnnotation:existing];
+        } else {
+            SLTextAnnotation *ann = [[SLTextAnnotation alloc] init];
+            ann.text = str;
+            ann.origin = originPx;
+            ann.fontSize = tv.font.pointSize * scale;
+            ann.color = tv.textColor;
+            ann.maxWidth = (NSMaxX(_selectionRect) - container.frame.origin.x) * scale;
+            [_doc addAnnotation:ann];
+        }
+    }
+    [self refreshUndoButtons];
+    [self setNeedsDisplay:YES];
+}
+
 #pragma mark - Drawing
 
 - (NSArray<NSValue *> *)handlePointsForRect:(NSRect)r {
     return @[
-        [NSValue valueWithPoint:NSMakePoint(NSMinX(r), NSMaxY(r))], // TL
-        [NSValue valueWithPoint:NSMakePoint(NSMidX(r), NSMaxY(r))], // T
-        [NSValue valueWithPoint:NSMakePoint(NSMaxX(r), NSMaxY(r))], // TR
-        [NSValue valueWithPoint:NSMakePoint(NSMaxX(r), NSMidY(r))], // R
-        [NSValue valueWithPoint:NSMakePoint(NSMaxX(r), NSMinY(r))], // BR
-        [NSValue valueWithPoint:NSMakePoint(NSMidX(r), NSMinY(r))], // B
-        [NSValue valueWithPoint:NSMakePoint(NSMinX(r), NSMinY(r))], // BL
-        [NSValue valueWithPoint:NSMakePoint(NSMinX(r), NSMidY(r))], // L
+        [NSValue valueWithPoint:NSMakePoint(NSMinX(r), NSMaxY(r))],
+        [NSValue valueWithPoint:NSMakePoint(NSMidX(r), NSMaxY(r))],
+        [NSValue valueWithPoint:NSMakePoint(NSMaxX(r), NSMaxY(r))],
+        [NSValue valueWithPoint:NSMakePoint(NSMaxX(r), NSMidY(r))],
+        [NSValue valueWithPoint:NSMakePoint(NSMaxX(r), NSMinY(r))],
+        [NSValue valueWithPoint:NSMakePoint(NSMidX(r), NSMinY(r))],
+        [NSValue valueWithPoint:NSMakePoint(NSMinX(r), NSMinY(r))],
+        [NSValue valueWithPoint:NSMakePoint(NSMinX(r), NSMidY(r))],
     ];
 }
 
@@ -171,7 +327,6 @@ typedef NS_ENUM(NSInteger, SLDragHandle) {
         CGContextClipToRect(ctx, sel);
         CGContextDrawImage(ctx, bounds, _captured.image);
 
-        // Render annotations using the exact same drawing routine as final export
         CGContextSaveGState(ctx);
         CGContextTranslateCTM(ctx, sel.origin.x, sel.origin.y);
         CGContextScaleCTM(ctx, 1.0 / scale, 1.0 / scale);
@@ -192,7 +347,6 @@ typedef NS_ENUM(NSInteger, SLDragHandle) {
         CGContextRestoreGState(ctx);
         CGContextRestoreGState(ctx);
 
-        // Selection border
         [[[NSColor blackColor] colorWithAlphaComponent:0.45] setStroke];
         NSBezierPath *outer = [NSBezierPath bezierPathWithRect:NSInsetRect(sel, -0.5, -0.5)];
         outer.lineWidth = 1.0;
@@ -203,7 +357,6 @@ typedef NS_ENUM(NSInteger, SLDragHandle) {
         border.lineWidth = 1.5;
         [border stroke];
 
-        // 8 resize handles
         for (NSValue *v in [self handlePointsForRect:sel]) {
             NSPoint p = v.pointValue;
             NSRect hr = NSMakeRect(p.x - 4, p.y - 4, 8, 8);
@@ -215,7 +368,6 @@ typedef NS_ENUM(NSInteger, SLDragHandle) {
             [dot stroke];
         }
 
-        // Real-pixel size badge
         NSInteger pw = (NSInteger)llround(sel.size.width * scale);
         NSInteger ph = (NSInteger)llround(sel.size.height * scale);
         NSString *label = [NSString stringWithFormat:@"%ld × %ld", (long)pw, (long)ph];
@@ -253,7 +405,12 @@ typedef NS_ENUM(NSInteger, SLDragHandle) {
             return map[i];
         }
     }
-    if (NSPointInRect(p, _selectionRect)) return SLDragHandleDraw;
+    if (NSPointInRect(p, _selectionRect)) {
+        if (_selectedAnnotation && [_selectedAnnotation hitTest:[self imagePointFromViewPoint:p]]) {
+            return SLDragHandleMoveAnnotation;
+        }
+        return SLDragHandleDraw;
+    }
     return SLDragHandleNone;
 }
 
@@ -274,7 +431,7 @@ typedef NS_ENUM(NSInteger, SLDragHandle) {
             CGFloat len = hypot(dx, dy);
             if (len > 0) {
                 CGFloat angle = atan2(dy, dx);
-                CGFloat snapped = round(angle / (M_PI_4)) * M_PI_4;
+                CGFloat snapped = round(angle / M_PI_4) * M_PI_4;
                 b = CGPointMake(a.x + cos(snapped) * len, a.y + sin(snapped) * len);
             }
         }
@@ -320,18 +477,39 @@ typedef NS_ENUM(NSInteger, SLDragHandle) {
 }
 
 - (void)mouseDown:(NSEvent *)event {
+    if (_activeTextView) {
+        [self commitActiveTextEditor];
+        return;
+    }
+
     NSPoint p = [self convertPoint:event.locationInWindow fromView:nil];
     _activeHandle = [self handleAtPoint:p];
     _dragStartPoint = p;
+    _dragPrevPoint = p;
     _dragStartRect = _selectionRect;
 
-    if (event.clickCount == 2 && _activeHandle == SLDragHandleDraw) {
+    if (event.clickCount == 2 && _activeHandle != SLDragHandleNone) {
+        SLAnnotation *hit = [_doc hitTest:[self imagePointFromViewPoint:p]];
+        if ([hit isKindOfClass:[SLTextAnnotation class]]) {
+            _activeHandle = SLDragHandleNone;
+            [self beginTextEditingAtViewPoint:p existing:(SLTextAnnotation *)hit];
+            return;
+        }
         [self triggerCopy];
         return;
     }
 
     if (_activeHandle == SLDragHandleDraw) {
         _inProgressAnnotation = nil;
+        SLDrawTool tool = _drawToolbar.selectedTool;
+        if (tool == SLDrawToolFreehand || tool == SLDrawToolHighlight) {
+            CGFloat scale = [self displayScale];
+            SLFreehandAnnotation *fh = (tool == SLDrawToolHighlight) ? [[SLHighlightAnnotation alloc] init] : [[SLFreehandAnnotation alloc] init];
+            fh.color = [_drawToolbar currentColor];
+            fh.lineWidth = [_drawToolbar currentPointWidth] * scale;
+            [fh addPoint:[self imagePointFromViewPoint:p] minDistance:0];
+            _inProgressAnnotation = fh;
+        }
     }
 }
 
@@ -341,10 +519,35 @@ typedef NS_ENUM(NSInteger, SLDragHandle) {
     p.x = MAX(0, MIN(self.bounds.size.width, p.x));
     p.y = MAX(0, MIN(self.bounds.size.height, p.y));
 
+    if (_activeHandle == SLDragHandleMoveAnnotation && _selectedAnnotation) {
+        CGFloat scale = [self displayScale];
+        CGPoint deltaPx = CGPointMake((p.x - _dragPrevPoint.x) * scale, (p.y - _dragPrevPoint.y) * scale);
+        [_selectedAnnotation translateBy:deltaPx];
+        _dragPrevPoint = p;
+        [self setNeedsDisplay:YES];
+        return;
+    }
+
     if (_activeHandle == SLDragHandleDraw) {
         p.x = MAX(NSMinX(_selectionRect), MIN(NSMaxX(_selectionRect), p.x));
         p.y = MAX(NSMinY(_selectionRect), MIN(NSMaxY(_selectionRect), p.y));
-        if (hypot(p.x - _dragStartPoint.x, p.y - _dragStartPoint.y) >= 3.0) {
+        SLDrawTool tool = _drawToolbar.selectedTool;
+
+        if ((tool == SLDrawToolFreehand || tool == SLDrawToolHighlight) &&
+            [_inProgressAnnotation isKindOfClass:[SLFreehandAnnotation class]]) {
+            NSPoint drawP = p;
+            if (tool == SLDrawToolHighlight && (event.modifierFlags & NSEventModifierFlagShift)) {
+                drawP.y = _dragStartPoint.y;
+            }
+            CGFloat scale = [self displayScale];
+            [(SLFreehandAnnotation *)_inProgressAnnotation addPoint:[self imagePointFromViewPoint:drawP]
+                                                      minDistance:1.5 * scale];
+            [self setNeedsDisplay:YES];
+            return;
+        }
+
+        if (tool != SLDrawToolText && tool != SLDrawToolStep &&
+            hypot(p.x - _dragStartPoint.x, p.y - _dragStartPoint.y) >= 3.0) {
             _selectedAnnotation = nil;
             _inProgressAnnotation = [self makeAnnotationFromPoint:_dragStartPoint toPoint:p modifiers:event.modifierFlags];
             [self setNeedsDisplay:YES];
@@ -380,15 +583,56 @@ typedef NS_ENUM(NSInteger, SLDragHandle) {
 }
 
 - (void)mouseUp:(NSEvent *)event {
-    if (_activeHandle == SLDragHandleDraw) {
-        if (_inProgressAnnotation) {
-            [_doc addAnnotation:_inProgressAnnotation];
-            _inProgressAnnotation = nil;
+    NSPoint p = [self convertPoint:event.locationInWindow fromView:nil];
+
+    if (_activeHandle == SLDragHandleMoveAnnotation && _selectedAnnotation) {
+        CGFloat scale = [self displayScale];
+        CGPoint totalDelta = CGPointMake((p.x - _dragStartPoint.x) * scale, (p.y - _dragStartPoint.y) * scale);
+        if (hypot(totalDelta.x, totalDelta.y) >= 1.0) {
+            [_selectedAnnotation translateBy:CGPointMake(-totalDelta.x, -totalDelta.y)];
+            [_doc moveAnnotation:_selectedAnnotation byDelta:totalDelta];
             [self refreshUndoButtons];
+        }
+        _activeHandle = SLDragHandleNone;
+        return;
+    }
+
+    if (_activeHandle == SLDragHandleDraw) {
+        SLDrawTool tool = _drawToolbar.selectedTool;
+        if (_inProgressAnnotation) {
+            if ([_inProgressAnnotation isKindOfClass:[SLFreehandAnnotation class]] &&
+                ((SLFreehandAnnotation *)_inProgressAnnotation).points.count < 2 &&
+                hypot(p.x - _dragStartPoint.x, p.y - _dragStartPoint.y) < 2.0) {
+                // Single click with Pen/Highlighter: try selecting existing annotation instead of tiny dot
+                _inProgressAnnotation = nil;
+                _selectedAnnotation = [_doc hitTest:[self imagePointFromViewPoint:p]];
+            } else {
+                [_doc addAnnotation:_inProgressAnnotation];
+                _inProgressAnnotation = nil;
+                _selectedAnnotation = nil;
+                [self refreshUndoButtons];
+            }
             [self setNeedsDisplay:YES];
         } else {
-            NSPoint p = [self convertPoint:event.locationInWindow fromView:nil];
-            _selectedAnnotation = [_doc hitTest:[self imagePointFromViewPoint:p]];
+            SLAnnotation *hit = [_doc hitTest:[self imagePointFromViewPoint:p]];
+            if (hit) {
+                _selectedAnnotation = hit;
+            } else if (tool == SLDrawToolStep) {
+                CGFloat scale = [self displayScale];
+                SLStepAnnotation *step = [[SLStepAnnotation alloc] init];
+                step.center = [self imagePointFromViewPoint:p];
+                step.number = [_doc nextStepNumber];
+                step.color = [_drawToolbar currentColor];
+                step.radius = (12.0 + [_drawToolbar currentPointWidth]) * scale;
+                [_doc addAnnotation:step];
+                _selectedAnnotation = nil;
+                [self refreshUndoButtons];
+            } else if (tool == SLDrawToolText) {
+                _selectedAnnotation = nil;
+                [self beginTextEditingAtViewPoint:p existing:nil];
+            } else {
+                _selectedAnnotation = nil;
+            }
             [self setNeedsDisplay:YES];
         }
     }
@@ -396,6 +640,8 @@ typedef NS_ENUM(NSInteger, SLDragHandle) {
 }
 
 - (void)keyDown:(NSEvent *)event {
+    if (_activeTextView) return;
+
     NSEventModifierFlags mods = event.modifierFlags & NSEventModifierFlagDeviceIndependentFlagsMask;
     NSString *chars = event.charactersIgnoringModifiers.lowercaseString;
 
@@ -407,7 +653,7 @@ typedef NS_ENUM(NSInteger, SLDragHandle) {
         [self triggerCopy];
         return;
     }
-    if ((event.keyCode == 51 || event.keyCode == 117) && _selectedAnnotation) { // Delete / Forward Delete
+    if ((event.keyCode == 51 || event.keyCode == 117) && _selectedAnnotation) {
         [_doc removeAnnotation:_selectedAnnotation];
         _selectedAnnotation = nil;
         [self refreshUndoButtons];
@@ -429,6 +675,10 @@ typedef NS_ENUM(NSInteger, SLDragHandle) {
         if ([chars isEqualToString:@"l"]) { _drawToolbar.selectedTool = SLDrawToolLine; return; }
         if ([chars isEqualToString:@"r"]) { _drawToolbar.selectedTool = SLDrawToolRect; return; }
         if ([chars isEqualToString:@"b"]) { _drawToolbar.selectedTool = SLDrawToolPixelate; return; }
+        if ([chars isEqualToString:@"p"]) { _drawToolbar.selectedTool = SLDrawToolFreehand; return; }
+        if ([chars isEqualToString:@"m"]) { _drawToolbar.selectedTool = SLDrawToolHighlight; return; }
+        if ([chars isEqualToString:@"t"]) { _drawToolbar.selectedTool = SLDrawToolText; return; }
+        if ([chars isEqualToString:@"n"]) { _drawToolbar.selectedTool = SLDrawToolStep; return; }
     }
 
     CGFloat step = (mods & NSEventModifierFlagShift) ? 10.0 : 1.0;
