@@ -2,6 +2,7 @@
 #import "HotkeyManager.h"
 #import "ImageExporter.h"
 #import "Localization.h"
+#import "PinWindow.h"
 #import "Prefs.h"
 #import "ResultHUD.h"
 #import "ScreenCapturer.h"
@@ -328,7 +329,18 @@ static NSString * const kDidSetupLoginKey = @"ShotlineDidSetupLoginItem";
                     }
                     break;
                 case SLOverlayActionPinImage:
-                    // Wired in S4
+                    if (outcome.image) {
+                        [PinWindow pinImage:outcome.image
+                                      scale:outcome.scale
+                                   atScreen:outcome.screen.screen
+                              localCocoaRect:outcome.localCocoaRect
+                                     onSave:^(CGImageRef img, CGFloat sc, NSScreen *scr) {
+                            [inner saveCapturedImage:img scale:sc onScreen:scr];
+                        }
+                                      onOCR:^(CGImageRef img, NSScreen *scr) {
+                            [inner processImage:img onScreen:scr];
+                        }];
+                    }
                     break;
             }
         }];
