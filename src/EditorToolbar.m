@@ -276,7 +276,7 @@
 - (void)refreshSelectionStates {
     for (NSButton *b in _toolButtons) {
         BOOL sel = (b.tag == _selectedTool);
-        b.layer.backgroundColor = sel ? [NSColor systemPurpleColor].CGColor : [NSColor clearColor].CGColor;
+        b.layer.backgroundColor = sel ? [NSColor colorWithSRGBRed:0.23 green:0.51 blue:0.96 alpha:1.0].CGColor : [NSColor clearColor].CGColor;
         b.contentTintColor = [NSColor whiteColor];
     }
     for (NSButton *b in _colorButtons) {
