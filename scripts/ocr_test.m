@@ -1,6 +1,7 @@
 #import <Cocoa/Cocoa.h>
 #import <CoreImage/CoreImage.h>
 #import "../src/TextRecognizer.h"
+#import "../src/ScreenCapturer.h"
 
 static CGImageRef RenderTextImage(NSString *text, NSFont *font, NSColor *fg, NSColor *bg, CGSize size) {
     NSBitmapImageRep *rep = [[NSBitmapImageRep alloc]
@@ -176,6 +177,37 @@ int main(int argc, const char *argv[]) {
             NSLog(@"[QR] -> %@", r.barcodes);
             if (![r.barcodes containsObject:@"https://tikacrazy.github.io/textline"]) {
                 NSLog(@"FAIL: QR code detection");
+                failures++;
+            }
+        }
+
+        // 7. Coordinate conversion tests (scale 1 and 2)
+        {
+            // Scale 1: 1920x1080 screen, top-left 200x100 rect in Cocoa is y = 980..1080
+            CGRect r1 = [ScreenCapturer pixelRectFromCocoaRect:NSMakeRect(10, 980, 200, 100)
+                                                    screenSize:NSMakeSize(1920, 1080)
+                                                     pixelSize:CGSizeMake(1920, 1080)];
+            if (!CGRectEqualToRect(r1, CGRectMake(10, 0, 200, 100))) {
+                NSLog(@"FAIL: Scale 1 top-left coord conversion -> %@", NSStringFromRect(r1));
+                failures++;
+            }
+
+            // Scale 2 (Retina): 1440x900 points -> 2880x1800 pixels, bottom-right 100x50 at (1340, 0)
+            // In CGImage (top-left origin), y should be (900 - 50) * 2 = 1700, x = 2680, w = 200, h = 100
+            CGRect r2 = [ScreenCapturer pixelRectFromCocoaRect:NSMakeRect(1340, 0, 100, 50)
+                                                    screenSize:NSMakeSize(1440, 900)
+                                                     pixelSize:CGSizeMake(2880, 1800)];
+            if (!CGRectEqualToRect(r2, CGRectMake(2680, 1700, 200, 100))) {
+                NSLog(@"FAIL: Scale 2 bottom-right coord conversion -> %@", NSStringFromRect(r2));
+                failures++;
+            }
+
+            // Scale 2 center rect
+            CGRect r3 = [ScreenCapturer pixelRectFromCocoaRect:NSMakeRect(100, 200, 300, 150)
+                                                    screenSize:NSMakeSize(1440, 900)
+                                                     pixelSize:CGSizeMake(2880, 1800)];
+            if (!CGRectEqualToRect(r3, CGRectMake(200, 1100, 600, 300))) {
+                NSLog(@"FAIL: Scale 2 center coord conversion -> %@", NSStringFromRect(r3));
                 failures++;
             }
         }

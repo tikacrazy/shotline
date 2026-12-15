@@ -4,9 +4,11 @@
 #import "Prefs.h"
 #import "ResultHUD.h"
 #import "ScreenCapturer.h"
+#import "SelectionOverlay.h"
 #import "SettingsWindowController.h"
 #import "TextRecognizer.h"
 #import "UpdateChecker.h"
+#import <Carbon/Carbon.h>
 #import <PDFKit/PDFKit.h>
 #import <ServiceManagement/ServiceManagement.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
@@ -21,6 +23,10 @@ static NSString * const kDidSetupLoginKey = @"TextlineDidSetupLoginItem";
     NSMenu *_menu;
     UpdateChecker *_updateChecker;
     NSString *_lastResultText;
+    BOOL _hasLastRegion;
+    CGDirectDisplayID _lastDisplayID;
+    NSRect _lastCocoaRect;
+    BOOL _capturing;
 }
 @end
 
@@ -54,6 +60,9 @@ static NSString * const kDidSetupLoginKey = @"TextlineDidSetupLoginItem";
     _statusItem.button.toolTip = [NSString stringWithFormat:L(@"Textline: capture text (%@)"), TextlineShortcutText(TextlineCurrentShortcut())];
 
     [self setupLoginItemOnFirstRun];
+    [self registerShortcuts];
+    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(prefsChanged)
+                                                 name:TextlinePrefsDidChangeNotification object:nil];
 
     __weak AppDelegate *weakSelf = self;
     _updateChecker = [[UpdateChecker alloc] initWithRepository:@"tikacrazy/textline" defaultsPrefix:@"Textline"];
@@ -61,6 +70,25 @@ static NSString * const kDidSetupLoginKey = @"TextlineDidSetupLoginItem";
         AppDelegate *s = weakSelf;
         if (s && [[NSUserDefaults standardUserDefaults] boolForKey:TextlineCheckForUpdatesKey]) [s->_updateChecker checkInBackgroundIfDue];
     });
+}
+
+- (void)prefsChanged {
+    [self registerShortcuts];
+    _statusItem.button.toolTip = [NSString stringWithFormat:L(@"Textline: capture text (%@)"), TextlineShortcutText(TextlineCurrentShortcut())];
+}
+
+- (void)registerShortcuts {
+    HotkeyManager *hk = [HotkeyManager shared];
+    [hk unregisterAll];
+    __weak AppDelegate *weakSelf = self;
+
+    TextlineShortcut s = TextlineCurrentShortcut();
+    if (![hk registerKeyCode:s.keyCode modifiers:s.modifiers handler:^{ [weakSelf onCaptureText:nil]; }]) {
+        TLLog(@"The shortcut %@ is taken by another app", TextlineShortcutText(s));
+    }
+
+    NSEventModifierFlags repeatMods = NSEventModifierFlagControl | NSEventModifierFlagOption | NSEventModifierFlagShift;
+    [hk registerKeyCode:kVK_ANSI_T modifiers:repeatMods handler:^{ [weakSelf onCaptureLastRegion:nil]; }];
 }
 
 - (void)setupLoginItemOnFirstRun {
@@ -169,12 +197,101 @@ static NSString * const kDidSetupLoginKey = @"TextlineDidSetupLoginItem";
     }
 }
 
+- (void)handleCaptureError:(NSError *)error {
+    TLLog(@"Screen capture failed: %@", error.localizedDescription);
+    if ([ScreenCapturer hasPermission]) {
+        [SettingsWindowController sharedController].needsRelaunchForPermission = YES;
+        [self onSettings:nil];
+    } else {
+        [self explainScreenRecordingPermission];
+    }
+}
+
+- (void)cropAndRecognizeScreen:(TLCapturedScreen *)screen cocoaRect:(NSRect)localRect {
+    if (!screen || !screen.image) return;
+    CGSize pixelSize = CGSizeMake(CGImageGetWidth(screen.image), CGImageGetHeight(screen.image));
+    CGRect pixelRect = [ScreenCapturer pixelRectFromCocoaRect:localRect
+                                                    screenSize:screen.screen.frame.size
+                                                     pixelSize:pixelSize];
+    if (pixelRect.size.width < 1 || pixelRect.size.height < 1) return;
+
+    CGImageRef cropped = CGImageCreateWithImageInRect(screen.image, pixelRect);
+    if (!cropped) return;
+    [self processImage:cropped onScreen:screen.screen];
+    CGImageRelease(cropped);
+}
+
 - (void)onCaptureText:(id)sender {
+    if (_capturing) return;
     if (![ScreenCapturer hasPermission]) {
         [self explainScreenRecordingPermission];
         return;
     }
-    // Screen capture + overlay is wired in M3.
+
+    _capturing = YES;
+    NSRunningApplication *prevApp = [NSWorkspace sharedWorkspace].frontmostApplication;
+    __weak AppDelegate *weakSelf = self;
+    [ScreenCapturer captureAllScreensExcludingPID:getpid() completion:^(NSArray<TLCapturedScreen *> *screens, NSError *error) {
+        AppDelegate *s = weakSelf;
+        if (!s) return;
+        if (error || screens.count == 0) {
+            s->_capturing = NO;
+            [s handleCaptureError:error];
+            return;
+        }
+        [SelectionOverlay showWithScreens:screens previousApp:prevApp completion:^(TLCapturedScreen *selected, NSRect localRect) {
+            AppDelegate *inner = weakSelf;
+            if (!inner) return;
+            inner->_capturing = NO;
+            if (!selected) return;
+            inner->_hasLastRegion = YES;
+            inner->_lastDisplayID = selected.displayID;
+            inner->_lastCocoaRect = localRect;
+            [inner cropAndRecognizeScreen:selected cocoaRect:localRect];
+        }];
+    }];
+}
+
+- (nullable NSScreen *)screenWithDisplayID:(CGDirectDisplayID)displayID {
+    for (NSScreen *scr in [NSScreen screens]) {
+        NSNumber *num = scr.deviceDescription[@"NSScreenNumber"];
+        if (num && (CGDirectDisplayID)num.unsignedIntValue == displayID) return scr;
+    }
+    return nil;
+}
+
+- (void)onCaptureLastRegion:(id)sender {
+    if (_capturing) return;
+    NSScreen *target = _hasLastRegion ? [self screenWithDisplayID:_lastDisplayID] : nil;
+    if (!target || !NSContainsRect(NSMakeRect(0, 0, target.frame.size.width, target.frame.size.height), _lastCocoaRect)) {
+        [self onCaptureText:sender];
+        return;
+    }
+    if (![ScreenCapturer hasPermission]) {
+        [self explainScreenRecordingPermission];
+        return;
+    }
+
+    _capturing = YES;
+    __weak AppDelegate *weakSelf = self;
+    [ScreenCapturer captureAllScreensExcludingPID:getpid() completion:^(NSArray<TLCapturedScreen *> *screens, NSError *error) {
+        AppDelegate *s = weakSelf;
+        if (!s) return;
+        s->_capturing = NO;
+        if (error || screens.count == 0) {
+            [s handleCaptureError:error];
+            return;
+        }
+        TLCapturedScreen *match = nil;
+        for (TLCapturedScreen *cs in screens) {
+            if (cs.displayID == s->_lastDisplayID) { match = cs; break; }
+        }
+        if (!match) {
+            [s onCaptureText:nil];
+            return;
+        }
+        [s cropAndRecognizeScreen:match cocoaRect:s->_lastCocoaRect];
+    }];
 }
 
 - (void)onReadFromClipboard:(id)sender {
@@ -226,6 +343,15 @@ static NSString * const kDidSetupLoginKey = @"TextlineDidSetupLoginItem";
     NSString *key = [[HotkeyManager displayStringForKeyCode:s.keyCode modifiers:0] lowercaseString];
     if (key.length == 1) { capture.keyEquivalent = key; capture.keyEquivalentModifierMask = s.modifiers; }
     [menu addItem:capture];
+
+    NSMenuItem *captureLast = [[NSMenuItem alloc] initWithTitle:L(@"Capture Last Region")
+                                                         action:@selector(onCaptureLastRegion:)
+                                                  keyEquivalent:@"t"];
+    captureLast.keyEquivalentModifierMask = NSEventModifierFlagControl | NSEventModifierFlagOption | NSEventModifierFlagShift;
+    captureLast.target = self;
+    [menu addItem:captureLast];
+
+    [menu addItem:[NSMenuItem separatorItem]];
 
     NSMenuItem *fromClip = [[NSMenuItem alloc] initWithTitle:L(@"Read Text from Copied Image")
                                                       action:@selector(onReadFromClipboard:)
