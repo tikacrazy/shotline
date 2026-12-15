@@ -59,13 +59,15 @@ static NSString * const kDidSetupLoginKey = @"ShotlineDidSetupLoginItem";
 
     _statusItem = [[NSStatusBar systemStatusBar] statusItemWithLength:NSVariableStatusItemLength];
     _statusItem.autosaveName = @"shotline";
-    NSImage *img = [NSImage imageWithSystemSymbolName:@"text.viewfinder" accessibilityDescription:@"Shotline"];
+    NSImage *img = [NSImage imageWithSystemSymbolName:@"camera.viewfinder" accessibilityDescription:@"Shotline"];
     img.template = YES;
     _statusItem.button.image = img;
     _menu = [[NSMenu alloc] init];
     _menu.delegate = self;
     _statusItem.menu = _menu;
-    _statusItem.button.toolTip = [NSString stringWithFormat:L(@"Shotline: capture text (%@)"), ShotlineShortcutText(ShotlineCurrentShortcut())];
+    _statusItem.button.toolTip = [NSString stringWithFormat:L(@"Shotline: screenshot (%@) or capture text (%@)"),
+                                  ShotlineShortcutText(ShotlineCurrentCaptureShortcut()),
+                                  ShotlineShortcutText(ShotlineCurrentShortcut())];
 
     [self setupLoginItemOnFirstRun];
     [self registerShortcuts];
@@ -82,7 +84,9 @@ static NSString * const kDidSetupLoginKey = @"ShotlineDidSetupLoginItem";
 
 - (void)prefsChanged {
     [self registerShortcuts];
-    _statusItem.button.toolTip = [NSString stringWithFormat:L(@"Shotline: capture text (%@)"), ShotlineShortcutText(ShotlineCurrentShortcut())];
+    _statusItem.button.toolTip = [NSString stringWithFormat:L(@"Shotline: screenshot (%@) or capture text (%@)"),
+                                  ShotlineShortcutText(ShotlineCurrentCaptureShortcut()),
+                                  ShotlineShortcutText(ShotlineCurrentShortcut())];
 }
 
 - (void)registerShortcuts {
@@ -516,8 +520,25 @@ static NSString * const kDidSetupLoginKey = @"ShotlineDidSetupLoginItem";
                                                keyEquivalent:@""];
         last.target = self;
         [menu addItem:last];
-        [menu addItem:[NSMenuItem separatorItem]];
     }
+
+    [menu addItem:[NSMenuItem separatorItem]];
+
+    NSMenuItem *openFolder = [[NSMenuItem alloc] initWithTitle:L(@"Open Screenshots Folder")
+                                                        action:@selector(onOpenScreenshotsFolder:)
+                                                 keyEquivalent:@""];
+    openFolder.target = self;
+    [menu addItem:openFolder];
+
+    if ([PinWindow pinnedCount] > 0) {
+        NSMenuItem *closePins = [[NSMenuItem alloc] initWithTitle:L(@"Close All Pinned Images")
+                                                           action:@selector(onCloseAllPins:)
+                                                    keyEquivalent:@""];
+        closePins.target = self;
+        [menu addItem:closePins];
+    }
+
+    [menu addItem:[NSMenuItem separatorItem]];
 
     NSMenuItem *login = [[NSMenuItem alloc] initWithTitle:L(@"Launch at login") action:@selector(onToggleLaunchAtLogin:) keyEquivalent:@""];
     login.target = self;
@@ -540,6 +561,14 @@ static NSString * const kDidSetupLoginKey = @"ShotlineDidSetupLoginItem";
 
     NSMenuItem *quit = [[NSMenuItem alloc] initWithTitle:L(@"Quit") action:@selector(terminate:) keyEquivalent:@"q"];
     [menu addItem:quit];
+}
+
+- (void)onOpenScreenshotsFolder:(id)sender {
+    [[NSWorkspace sharedWorkspace] openURL:[ImageExporter saveDirectory]];
+}
+
+- (void)onCloseAllPins:(id)sender {
+    [PinWindow closeAll];
 }
 
 - (void)onToggleLaunchAtLogin:(id)sender {

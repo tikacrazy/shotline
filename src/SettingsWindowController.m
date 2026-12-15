@@ -1,6 +1,7 @@
 #import "SettingsWindowController.h"
 #import "SettingsKit.h"
 #import "AppLanguage.h"
+#import "ImageExporter.h"
 #import "Localization.h"
 #import "Prefs.h"
 #import "ScreenCapturer.h"
@@ -13,12 +14,24 @@
 @implementation SettingsWindowController {
     NSSwitch *_launchAtLogin;
     NSSwitch *_checkUpdates;
-    NSPopUpButton *_shortcut;
+
+    NSPopUpButton *_captureShortcut;
+    NSTextField *_captureShortcutSubtitle;
+    NSPopUpButton *_textShortcut;
+    NSTextField *_textShortcutSubtitle;
+
+    NSTextField *_saveFolderSubtitle;
+    NSPopUpButton *_saveFormat;
+    NSSwitch *_askWhereToSave;
+    NSSwitch *_copyWhenSaving;
+
     NSSwitch *_playSound;
     NSSwitch *_showHUD;
+
     NSPopUpButton *_preferredLanguage;
     NSSwitch *_keepLineBreaks;
     NSSwitch *_languageCorrection;
+
     NSTextField *_accessStatus;
     NSButton *_accessButton;
     NSButton *_relaunchButton;
@@ -33,7 +46,7 @@
 }
 
 - (instancetype)init {
-    NSWindow *window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 540, 560)
+    NSWindow *window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 540, 620)
                                                    styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskFullSizeContentView
                                                      backing:NSBackingStoreBuffered
                                                        defer:YES];
@@ -69,18 +82,50 @@
     _checkUpdates = [SettingsKit switchWithTarget:self action:@selector(toggleUpdates:)];
     NSButton *checkNow = [NSButton buttonWithTitle:L(@"Check Now") target:self action:@selector(checkNow:)];
 
-    _shortcut = [NSPopUpButton new];
+    // Shortcuts
+    _captureShortcut = [NSPopUpButton new];
+    for (NSValue *v in ShotlineCaptureShortcuts()) {
+        ShotlineShortcut s;
+        [v getValue:&s];
+        [_captureShortcut addItemWithTitle:ShotlineShortcutText(s)];
+    }
+    _captureShortcut.target = self;
+    _captureShortcut.action = @selector(chooseCaptureShortcut:);
+    NSView *capRow = [SettingsKit rowWithTitle:L(@"Capture screenshot") subtitle:@" " control:_captureShortcut];
+    _captureShortcutSubtitle = [self subtitleLabelIn:capRow];
+
+    _textShortcut = [NSPopUpButton new];
     for (NSValue *v in ShotlineShortcuts()) {
         ShotlineShortcut s;
         [v getValue:&s];
-        [_shortcut addItemWithTitle:ShotlineShortcutText(s)];
+        [_textShortcut addItemWithTitle:ShotlineShortcutText(s)];
     }
-    _shortcut.target = self;
-    _shortcut.action = @selector(chooseShortcut:);
+    _textShortcut.target = self;
+    _textShortcut.action = @selector(chooseTextShortcut:);
+    NSView *textRow = [SettingsKit rowWithTitle:L(@"Capture text") subtitle:@" " control:_textShortcut];
+    _textShortcutSubtitle = [self subtitleLabelIn:textRow];
 
+    // Save
+    NSButton *chooseFolder = [NSButton buttonWithTitle:L(@"Choose…") target:self action:@selector(chooseSaveFolder:)];
+    NSView *folderRow = [SettingsKit rowWithTitle:L(@"Save folder") subtitle:@" " control:chooseFolder];
+    _saveFolderSubtitle = [self subtitleLabelIn:folderRow];
+
+    _saveFormat = [NSPopUpButton new];
+    [_saveFormat addItemWithTitle:@"PNG"];
+    _saveFormat.lastItem.representedObject = @"png";
+    [_saveFormat addItemWithTitle:@"JPEG"];
+    _saveFormat.lastItem.representedObject = @"jpg";
+    _saveFormat.target = self;
+    _saveFormat.action = @selector(chooseSaveFormat:);
+
+    _askWhereToSave = [SettingsKit switchWithTarget:self action:@selector(toggleAskWhere:)];
+    _copyWhenSaving = [SettingsKit switchWithTarget:self action:@selector(toggleCopyWhenSaving:)];
+
+    // Capture
     _playSound = [SettingsKit switchWithTarget:self action:@selector(togglePlaySound:)];
     _showHUD = [SettingsKit switchWithTarget:self action:@selector(toggleShowHUD:)];
 
+    // Recognition
     _preferredLanguage = [NSPopUpButton new];
     [_preferredLanguage addItemWithTitle:L(@"Automatic")];
     _preferredLanguage.lastItem.representedObject = @"auto";
@@ -97,6 +142,7 @@
     _keepLineBreaks = [SettingsKit switchWithTarget:self action:@selector(toggleKeepLineBreaks:)];
     _languageCorrection = [SettingsKit switchWithTarget:self action:@selector(toggleLanguageCorrection:)];
 
+    // Permissions
     _accessButton = [NSButton buttonWithTitle:L(@"Open Settings") target:self action:@selector(openAccess:)];
     _relaunchButton = [NSButton buttonWithTitle:L(@"Quit & Reopen") target:self action:@selector(relaunch:)];
     NSStackView *accessControls = [NSStackView stackViewWithViews:@[_relaunchButton, _accessButton]];
@@ -104,12 +150,8 @@
     NSView *accessRow = [SettingsKit rowWithTitle:L(@"Screen Recording access") subtitle:@" " control:accessControls];
     _accessStatus = [self subtitleLabelIn:accessRow];
 
-    ShotlineShortcut current = ShotlineCurrentShortcut();
-    NSString *shortcutText = ShotlineShortcutText(current);
-    (void)shortcutText;
-
     NSArray<NSView *> *views = @[
-        [SettingsKit headerWithTitle:@"Shotline" subtitle:L(@"Capture text from anywhere on screen")],
+        [SettingsKit headerWithTitle:@"Shotline" subtitle:L(@"Screenshots and text capture for your Mac")],
 
         [SettingsKit sectionTitle:L(@"General") symbol:@"gearshape.fill" color:[NSColor systemGrayColor]],
         [SettingsKit cardWithRows:@[
@@ -119,14 +161,27 @@
             [SettingsKit rowWithTitle:[NSString stringWithFormat:L(@"Version %@"), version] subtitle:nil control:checkNow],
         ]],
 
-        [SettingsKit sectionTitle:L(@"Capture") symbol:@"viewfinder" color:[NSColor systemPurpleColor]],
+        [SettingsKit sectionTitle:L(@"Shortcuts") symbol:@"command" color:[NSColor systemPurpleColor]],
         [SettingsKit cardWithRows:@[
-            [SettingsKit rowWithTitle:L(@"Capture text shortcut") subtitle:L(@"Works in every app.") control:_shortcut],
+            capRow,
+            textRow,
+        ]],
+
+        [SettingsKit sectionTitle:L(@"Save") symbol:@"folder.fill" color:[NSColor systemTealColor]],
+        [SettingsKit cardWithRows:@[
+            folderRow,
+            [SettingsKit rowWithTitle:L(@"Format") subtitle:nil control:_saveFormat],
+            [SettingsKit rowWithTitle:L(@"Ask where to save each time") subtitle:nil control:_askWhereToSave],
+            [SettingsKit rowWithTitle:L(@"Copy to clipboard when saving") subtitle:nil control:_copyWhenSaving],
+        ]],
+
+        [SettingsKit sectionTitle:L(@"Capture") symbol:@"camera.viewfinder" color:[NSColor systemIndigoColor]],
+        [SettingsKit cardWithRows:@[
             [SettingsKit rowWithTitle:L(@"Play sound on capture") subtitle:nil control:_playSound],
             [SettingsKit rowWithTitle:L(@"Show result notification") subtitle:L(@"Displays a small preview at the top right.") control:_showHUD],
         ]],
 
-        [SettingsKit sectionTitle:L(@"Recognition") symbol:@"text.viewfinder" color:[NSColor systemBlueColor]],
+        [SettingsKit sectionTitle:L(@"Text Recognition") symbol:@"text.viewfinder" color:[NSColor systemBlueColor]],
         [SettingsKit cardWithRows:@[
             [SettingsKit rowWithTitle:L(@"Preferred language") subtitle:L(@"Automatic detects the language for each capture.") control:_preferredLanguage],
             [SettingsKit rowWithTitle:L(@"Keep line breaks") subtitle:L(@"Off: joins lines into paragraphs.") control:_keepLineBreaks],
@@ -140,16 +195,20 @@
 
         [SettingsKit sectionTitle:L(@"Privacy") symbol:@"lock.fill" color:[NSColor systemGreenColor]],
         [SettingsKit cardWithRows:@[
-            [SettingsKit rowWithTitle:L(@"Everything stays on your Mac.")
-                             subtitle:L(@"Captured images are kept only in memory during recognition, never written to disk, and never sent anywhere.")
+            [SettingsKit rowWithTitle:L(@"No uploads. Everything stays on your Mac.")
+                             subtitle:L(@"Images are kept only in memory and are written to disk only when you click Save.")
                               control:nil],
         ]],
 
-        [SettingsKit sectionTitle:L(@"How to Use") symbol:@"keyboard" color:[NSColor systemIndigoColor]],
+        [SettingsKit sectionTitle:L(@"How to Use") symbol:@"keyboard" color:[NSColor systemPinkColor]],
         [SettingsKit cardWithRows:@[
-            [SettingsKit rowWithTitle:L(@"Capture a region of the screen") subtitle:nil control:[SettingsKit keycaps:@[@"⌃", @"⌥", @"T"]]],
-            [SettingsKit rowWithTitle:L(@"Capture the last region again") subtitle:nil control:[SettingsKit keycaps:@[@"⌃", @"⌥", @"⇧", @"T"]]],
-            [SettingsKit rowWithTitle:L(@"Cancel selection") subtitle:nil control:[SettingsKit keycaps:@[@"Esc"]]],
+            [SettingsKit rowWithTitle:L(@"Capture screenshot (region or click window)") subtitle:nil control:[SettingsKit keycaps:@[@"⌃", @"⌥", @"S"]]],
+            [SettingsKit rowWithTitle:L(@"Capture text directly") subtitle:nil control:[SettingsKit keycaps:@[@"⌃", @"⌥", @"T"]]],
+            [SettingsKit rowWithTitle:L(@"Capture the last text region again") subtitle:nil control:[SettingsKit keycaps:@[@"⌃", @"⌥", @"⇧", @"T"]]],
+            [SettingsKit rowWithTitle:L(@"Select the entire screen") subtitle:nil control:[SettingsKit keycaps:@[@"⌘", @"A"]]],
+            [SettingsKit rowWithTitle:L(@"Drawing tools: Arrow, Line, Rectangle, Pixelate") subtitle:nil control:[SettingsKit keycaps:@[@"A", @"L", @"R", @"B"]]],
+            [SettingsKit rowWithTitle:L(@"Undo / Redo") subtitle:nil control:[SettingsKit keycaps:@[@"⌘", @"Z"]]],
+            [SettingsKit rowWithTitle:L(@"Cancel") subtitle:nil control:[SettingsKit keycaps:@[@"Esc"]]],
         ]],
     ];
 
@@ -171,9 +230,33 @@
     _launchAtLogin.state = (SMAppService.mainAppService.status == SMAppServiceStatusEnabled) ? NSControlStateValueOn : NSControlStateValueOff;
     _checkUpdates.state = [ud boolForKey:ShotlineCheckForUpdatesKey] ? NSControlStateValueOn : NSControlStateValueOff;
 
-    NSInteger shortcutIdx = [ud integerForKey:ShotlineShortcutKey];
-    if (shortcutIdx < 0 || shortcutIdx >= _shortcut.numberOfItems) shortcutIdx = 0;
-    [_shortcut selectItemAtIndex:shortcutIdx];
+    NSInteger capIdx = [ud integerForKey:ShotlineCaptureShortcutKey];
+    if (capIdx < 0 || capIdx >= _captureShortcut.numberOfItems) capIdx = 0;
+    [_captureShortcut selectItemAtIndex:capIdx];
+    if (self.captureShortcutConflict) {
+        _captureShortcutSubtitle.stringValue = L(@"This shortcut is used by another app.");
+        _captureShortcutSubtitle.textColor = [NSColor systemOrangeColor];
+    } else {
+        _captureShortcutSubtitle.stringValue = L(@"Works in every app.");
+        _captureShortcutSubtitle.textColor = [NSColor secondaryLabelColor];
+    }
+
+    NSInteger textIdx = [ud integerForKey:ShotlineShortcutKey];
+    if (textIdx < 0 || textIdx >= _textShortcut.numberOfItems) textIdx = 0;
+    [_textShortcut selectItemAtIndex:textIdx];
+    if (self.textShortcutConflict) {
+        _textShortcutSubtitle.stringValue = L(@"This shortcut is used by another app.");
+        _textShortcutSubtitle.textColor = [NSColor systemOrangeColor];
+    } else {
+        _textShortcutSubtitle.stringValue = L(@"Works in every app.");
+        _textShortcutSubtitle.textColor = [NSColor secondaryLabelColor];
+    }
+
+    _saveFolderSubtitle.stringValue = [[ImageExporter saveDirectory].path stringByAbbreviatingWithTildeInPath];
+    NSString *fmt = [ud stringForKey:ShotlineSaveFormatKey] ?: @"png";
+    [_saveFormat selectItemAtIndex:([fmt.lowercaseString isEqualToString:@"jpg"] ? 1 : 0)];
+    _askWhereToSave.state = [ud boolForKey:ShotlineAskWhereToSaveKey] ? NSControlStateValueOn : NSControlStateValueOff;
+    _copyWhenSaving.state = [ud boolForKey:ShotlineCopyWhenSavingKey] ? NSControlStateValueOn : NSControlStateValueOff;
 
     _playSound.state = [ud boolForKey:ShotlinePlaySoundKey] ? NSControlStateValueOn : NSControlStateValueOff;
     _showHUD.state = [ud boolForKey:ShotlineShowResultHUDKey] ? NSControlStateValueOn : NSControlStateValueOff;
@@ -220,8 +303,43 @@
     [self changed];
 }
 
-- (void)chooseShortcut:(NSPopUpButton *)sender {
+- (void)chooseCaptureShortcut:(NSPopUpButton *)sender {
+    [[NSUserDefaults standardUserDefaults] setInteger:sender.indexOfSelectedItem forKey:ShotlineCaptureShortcutKey];
+    [self changed];
+}
+
+- (void)chooseTextShortcut:(NSPopUpButton *)sender {
     [[NSUserDefaults standardUserDefaults] setInteger:sender.indexOfSelectedItem forKey:ShotlineShortcutKey];
+    [self changed];
+}
+
+- (void)chooseSaveFolder:(id)sender {
+    NSOpenPanel *panel = [NSOpenPanel openPanel];
+    panel.canChooseFiles = NO;
+    panel.canChooseDirectories = YES;
+    panel.allowsMultipleSelection = NO;
+    panel.directoryURL = [ImageExporter saveDirectory];
+    [panel beginSheetModalForWindow:self.window completionHandler:^(NSModalResponse result) {
+        if (result == NSModalResponseOK && panel.URL) {
+            [[NSUserDefaults standardUserDefaults] setObject:panel.URL.path forKey:ShotlineSaveDirectoryKey];
+            [self refresh];
+        }
+    }];
+}
+
+- (void)chooseSaveFormat:(NSPopUpButton *)sender {
+    NSString *fmt = sender.selectedItem.representedObject ?: @"png";
+    [[NSUserDefaults standardUserDefaults] setObject:fmt forKey:ShotlineSaveFormatKey];
+    [self changed];
+}
+
+- (void)toggleAskWhere:(NSSwitch *)sender {
+    [[NSUserDefaults standardUserDefaults] setBool:(sender.state == NSControlStateValueOn) forKey:ShotlineAskWhereToSaveKey];
+    [self changed];
+}
+
+- (void)toggleCopyWhenSaving:(NSSwitch *)sender {
+    [[NSUserDefaults standardUserDefaults] setBool:(sender.state == NSControlStateValueOn) forKey:ShotlineCopyWhenSavingKey];
     [self changed];
 }
 
