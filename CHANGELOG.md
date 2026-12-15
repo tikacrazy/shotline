@@ -6,6 +6,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-15
+
 ### Added
 - F13 can be picked as the screenshot shortcut (the Print Screen key on some keyboards).
 
