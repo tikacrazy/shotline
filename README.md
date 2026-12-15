@@ -1,7 +1,7 @@
 <p align="center"><img src="docs/icon.png" width="128" alt="Shotline icon" /></p>
 
 <h1 align="center">Shotline</h1>
-<p align="center"><b>Lightshot-style screenshots for your Mac, with on-device Vietnamese OCR and zero uploads.</b><br/>A tiny native menu bar app to capture, annotate, redact, pin, or extract text—free and open source.</p>
+<p align="center"><b>Quick screenshots for your Mac, with on-device Vietnamese OCR and zero uploads.</b><br/>A tiny native menu bar app to capture, annotate, redact, pin, or extract text—free and open source.</p>
 
 <p align="center">
   <a href="../../releases/latest"><b>⬇️ Download</b></a> ·
@@ -21,9 +21,9 @@
 
 ## Why Shotline?
 
-Lightshot is fast and familiar, but its **Upload to prnt.sc** button puts screenshots on predictable public URLs where private information has repeatedly leaked.
+Many screenshot tools offer a one-click upload that turns your screenshot into a public link, and links like that can be found by people you never shared them with.
 
-Shotline gives you the same instant workflow on your Mac—press **⌃⌥S**, drag or click a window, draw an arrow or redact a token, then copy, save, pin, or extract text—with **no uploads** and **no temporary files on disk**:
+Shotline gives you a fast workflow that never leaves your Mac—press **⌃⌥S**, drag or click a window, draw an arrow or redact a token, then copy, save, pin, or extract text—with **no uploads** and **no temporary files on disk**:
 
 - **Zero uploads**: no cloud button, no public links, no network access except the optional daily GitHub update check.
 - **True pixel redaction**: the Pixelate tool destroys underlying pixels in large blocks so sensitive text cannot be recovered.
