@@ -48,6 +48,7 @@
     NSTimer *_dismissTimer;
     BOOL _hovering;
     SLResult *_currentResult;
+    NSURL *_savedFileURL;
     NSWindow *_editorWindow;
     NSTextView *_editorTextView;
 }
@@ -85,25 +86,62 @@
     return ([scheme isEqualToString:@"http"] || [scheme isEqualToString:@"https"]) && url.host.length > 0;
 }
 
-- (void)showResult:(SLResult *)result onScreen:(nullable NSScreen *)screen {
-    _currentResult = result;
+- (void)showSavedFileURL:(NSURL *)fileURL onScreen:(nullable NSScreen *)screen {
+    _currentResult = nil;
+    _savedFileURL = fileURL;
     [_dismissTimer invalidate];
     _dismissTimer = nil;
     _hovering = NO;
 
-    if (!_panel) {
-        _panel = [[SLHUDPanel alloc] initWithContentRect:NSMakeRect(0, 0, 320, 84)
-                                               styleMask:NSWindowStyleMaskBorderless | NSWindowStyleMaskNonactivatingPanel
-                                                 backing:NSBackingStoreBuffered
-                                                   defer:NO];
-        _panel.level = NSFloatingWindowLevel;
-        _panel.opaque = NO;
-        _panel.backgroundColor = [NSColor clearColor];
-        _panel.hasShadow = YES;
-        _panel.hidesOnDeactivate = NO;
-        _panel.collectionBehavior = NSWindowCollectionBehaviorCanJoinAllSpaces | NSWindowCollectionBehaviorFullScreenAuxiliary;
-    }
+    [self ensurePanel];
+    SLHUDView *bg = [self makeBackgroundView];
+    _panel.contentView = bg;
 
+    NSStackView *stack = [self makeStackInView:bg];
+
+    NSTextField *titleLabel = [NSTextField labelWithString:L(@"Screenshot saved")];
+    titleLabel.font = [NSFont systemFontOfSize:13 weight:NSFontWeightSemibold];
+    titleLabel.textColor = [NSColor labelColor];
+    [stack addArrangedSubview:titleLabel];
+
+    NSTextField *previewLabel = [NSTextField wrappingLabelWithString:fileURL.lastPathComponent ?: @""];
+    previewLabel.font = [NSFont systemFontOfSize:12];
+    previewLabel.textColor = [NSColor secondaryLabelColor];
+    previewLabel.maximumNumberOfLines = 1;
+    previewLabel.lineBreakMode = NSLineBreakByTruncatingMiddle;
+    [previewLabel.widthAnchor constraintLessThanOrEqualToConstant:292].active = YES;
+    [stack addArrangedSubview:previewLabel];
+
+    NSButton *btn = [NSButton buttonWithTitle:L(@"Open in Finder") target:self action:@selector(onOpenInFinder:)];
+    btn.controlSize = NSControlSizeSmall;
+    btn.bezelStyle = NSBezelStyleRounded;
+    [stack addArrangedSubview:btn];
+
+    [self presentView:bg onScreen:screen];
+}
+
+- (void)onOpenInFinder:(id)sender {
+    if (_savedFileURL) {
+        [[NSWorkspace sharedWorkspace] activateFileViewerSelectingURLs:@[_savedFileURL]];
+    }
+    [self hide];
+}
+
+- (void)ensurePanel {
+    if (_panel) return;
+    _panel = [[SLHUDPanel alloc] initWithContentRect:NSMakeRect(0, 0, 320, 84)
+                                           styleMask:NSWindowStyleMaskBorderless | NSWindowStyleMaskNonactivatingPanel
+                                             backing:NSBackingStoreBuffered
+                                               defer:NO];
+    _panel.level = NSFloatingWindowLevel;
+    _panel.opaque = NO;
+    _panel.backgroundColor = [NSColor clearColor];
+    _panel.hasShadow = YES;
+    _panel.hidesOnDeactivate = NO;
+    _panel.collectionBehavior = NSWindowCollectionBehaviorCanJoinAllSpaces | NSWindowCollectionBehaviorFullScreenAuxiliary;
+}
+
+- (SLHUDView *)makeBackgroundView {
     SLHUDView *bg = [[SLHUDView alloc] initWithFrame:NSMakeRect(0, 0, 320, 84)];
     __weak ResultHUD *weakSelf = self;
     bg.onMouseEntered = ^{
@@ -120,7 +158,10 @@
         [s scheduleDismiss];
     };
     bg.onClick = ^{
-        [weakSelf openEditorWindow];
+        ResultHUD *s = weakSelf;
+        if (!s) return;
+        if (s->_savedFileURL) [s onOpenInFinder:nil];
+        else [s openEditorWindow];
     };
     bg.material = NSVisualEffectMaterialPopover;
     bg.blendingMode = NSVisualEffectBlendingModeBehindWindow;
@@ -130,6 +171,50 @@
     bg.layer.masksToBounds = YES;
     bg.layer.borderWidth = 0.5;
     bg.layer.borderColor = [[NSColor separatorColor] colorWithAlphaComponent:0.4].CGColor;
+    return bg;
+}
+
+- (NSStackView *)makeStackInView:(NSView *)bg {
+    NSStackView *stack = [[NSStackView alloc] init];
+    stack.orientation = NSUserInterfaceLayoutOrientationVertical;
+    stack.alignment = NSLayoutAttributeLeading;
+    stack.spacing = 4;
+    stack.translatesAutoresizingMaskIntoConstraints = NO;
+    [bg addSubview:stack];
+    [NSLayoutConstraint activateConstraints:@[
+        [stack.topAnchor constraintEqualToAnchor:bg.topAnchor constant:12],
+        [stack.bottomAnchor constraintEqualToAnchor:bg.bottomAnchor constant:-12],
+        [stack.leadingAnchor constraintEqualToAnchor:bg.leadingAnchor constant:14],
+        [stack.trailingAnchor constraintEqualToAnchor:bg.trailingAnchor constant:-14],
+        [bg.widthAnchor constraintEqualToConstant:320],
+    ]];
+    return stack;
+}
+
+- (void)presentView:(NSView *)bg onScreen:(nullable NSScreen *)screen {
+    [bg layoutSubtreeIfNeeded];
+    NSSize fit = bg.fittingSize;
+    NSScreen *targetScreen = screen ?: [NSScreen mainScreen] ?: [NSScreen screens].firstObject;
+    NSRect visible = targetScreen.visibleFrame;
+    CGFloat w = MAX(320, fit.width);
+    CGFloat h = fit.height;
+    CGFloat x = NSMaxX(visible) - w - 16;
+    CGFloat y = NSMaxY(visible) - h - 16;
+
+    [_panel setFrame:NSMakeRect(x, y, w, h) display:YES];
+    [_panel orderFrontRegardless];
+    [self scheduleDismiss];
+}
+
+- (void)showResult:(SLResult *)result onScreen:(nullable NSScreen *)screen {
+    _currentResult = result;
+    _savedFileURL = nil;
+    [_dismissTimer invalidate];
+    _dismissTimer = nil;
+    _hovering = NO;
+
+    [self ensurePanel];
+    SLHUDView *bg = [self makeBackgroundView];
     _panel.contentView = bg;
 
     BOOL hasText = result.text.length > 0;
@@ -159,12 +244,7 @@
         title = L(@"No text found");
     }
 
-    NSStackView *stack = [[NSStackView alloc] init];
-    stack.orientation = NSUserInterfaceLayoutOrientationVertical;
-    stack.alignment = NSLayoutAttributeLeading;
-    stack.spacing = 4;
-    stack.translatesAutoresizingMaskIntoConstraints = NO;
-    [bg addSubview:stack];
+    NSStackView *stack = [self makeStackInView:bg];
 
     NSTextField *titleLabel = [NSTextField labelWithString:title];
     titleLabel.font = [NSFont systemFontOfSize:13 weight:NSFontWeightSemibold];
@@ -188,26 +268,7 @@
         [stack addArrangedSubview:btn];
     }
 
-    [NSLayoutConstraint activateConstraints:@[
-        [stack.topAnchor constraintEqualToAnchor:bg.topAnchor constant:12],
-        [stack.bottomAnchor constraintEqualToAnchor:bg.bottomAnchor constant:-12],
-        [stack.leadingAnchor constraintEqualToAnchor:bg.leadingAnchor constant:14],
-        [stack.trailingAnchor constraintEqualToAnchor:bg.trailingAnchor constant:-14],
-        [bg.widthAnchor constraintEqualToConstant:320],
-    ]];
-
-    [bg layoutSubtreeIfNeeded];
-    NSSize fit = bg.fittingSize;
-    NSScreen *targetScreen = screen ?: [NSScreen mainScreen] ?: [NSScreen screens].firstObject;
-    NSRect visible = targetScreen.visibleFrame;
-    CGFloat w = MAX(320, fit.width);
-    CGFloat h = fit.height;
-    CGFloat x = NSMaxX(visible) - w - 16;
-    CGFloat y = NSMaxY(visible) - h - 16;
-
-    [_panel setFrame:NSMakeRect(x, y, w, h) display:YES];
-    [_panel orderFrontRegardless];
-    [self scheduleDismiss];
+    [self presentView:bg onScreen:screen];
 }
 
 - (void)onCopyBarcode:(id)sender {

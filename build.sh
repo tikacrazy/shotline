@@ -33,6 +33,7 @@ clang -fobjc-arc -O2 -Wall \
     -framework UniformTypeIdentifiers \
     -framework PDFKit \
     -framework QuartzCore \
+    -framework CoreImage \
     -I"$PROJECT_DIR/src" \
     "$PROJECT_DIR"/src/*.m \
     -o "$MACOS_DIR/$APP_NAME"

@@ -2,6 +2,8 @@
 #import <CoreImage/CoreImage.h>
 #import "../src/TextRecognizer.h"
 #import "../src/ScreenCapturer.h"
+#import "../src/ImageExporter.h"
+#import <ImageIO/ImageIO.h>
 
 static CGImageRef RenderTextImage(NSString *text, NSFont *font, NSColor *fg, NSColor *bg, CGSize size) {
     NSBitmapImageRep *rep = [[NSBitmapImageRep alloc]
@@ -208,6 +210,40 @@ int main(int argc, const char *argv[]) {
                                                      pixelSize:CGSizeMake(2880, 1800)];
             if (!CGRectEqualToRect(r3, CGRectMake(200, 1100, 600, 300))) {
                 NSLog(@"FAIL: Scale 2 center coord conversion -> %@", NSStringFromRect(r3));
+                failures++;
+            }
+        }
+
+        // 8. ImageExporter tests: filename, collision suffix, DPI 144, fallback dir
+        {
+            NSDate *d = [NSDate dateWithTimeIntervalSince1970:1765782202];
+            NSString *fn = [ImageExporter filenameForDate:d extension:@"png"];
+            if (![fn hasPrefix:@"Shotline "] || ![fn hasSuffix:@".png"]) {
+                NSLog(@"FAIL: filename format -> %@", fn);
+                failures++;
+            }
+
+            NSURL *tmpDir = [NSURL fileURLWithPath:[NSTemporaryDirectory() stringByAppendingPathComponent:[[NSUUID UUID] UUIDString]] isDirectory:YES];
+            [[NSFileManager defaultManager] createDirectoryAtURL:tmpDir withIntermediateDirectories:YES attributes:nil error:nil];
+            NSURL *u1 = [ImageExporter uniqueFileURLInDirectory:tmpDir baseDate:d extension:@"png"];
+            [@"a" writeToURL:u1 atomically:YES encoding:NSUTF8StringEncoding error:nil];
+            NSURL *u2 = [ImageExporter uniqueFileURLInDirectory:tmpDir baseDate:d extension:@"png"];
+            if (![u2.lastPathComponent containsString:@" (2).png"]) {
+                NSLog(@"FAIL: collision suffix -> %@", u2.lastPathComponent);
+                failures++;
+            }
+            [[NSFileManager defaultManager] removeItemAtURL:tmpDir error:nil];
+
+            // DPI 144 on scale 2 PNG
+            CGImageRef img = RenderTextImage(@"DPI", [NSFont systemFontOfSize:20], [NSColor blackColor], [NSColor whiteColor], CGSizeMake(400, 300));
+            NSData *png = [ImageExporter encodedDataForImage:img scale:2.0 format:@"png"];
+            CGImageRelease(img);
+            CGImageSourceRef src = CGImageSourceCreateWithData((__bridge CFDataRef)png, NULL);
+            NSDictionary *props = CFBridgingRelease(CGImageSourceCopyPropertiesAtIndex(src, 0, NULL));
+            CFRelease(src);
+            double dpiW = [props[(__bridge NSString *)kCGImagePropertyDPIWidth] doubleValue];
+            if (fabs(dpiW - 144.0) > 0.5) {
+                NSLog(@"FAIL: expected DPI 144, got %f", dpiW);
                 failures++;
             }
         }

@@ -1,13 +1,26 @@
 #import "SelectionOverlay.h"
+#import "EditorView.h"
 
-@class SLOverlayWindow;
+@implementation SLOverlayOutcome
+
+- (void)setImage:(CGImageRef)image {
+    if (_image == image) return;
+    if (_image) CGImageRelease(_image);
+    _image = image ? CGImageRetain(image) : NULL;
+}
+
+- (void)dealloc {
+    if (_image) CGImageRelease(_image);
+}
+
+@end
 
 @interface SLOverlayView : NSView
 @property (nonatomic, strong) SLCapturedScreen *captured;
 @property (nonatomic, assign) BOOL dragging;
 @property (nonatomic, assign) NSPoint startPoint;
 @property (nonatomic, assign) NSPoint currentPoint;
-@property (nonatomic, copy) void (^onFinish)(SLCapturedScreen * _Nullable screen, NSRect rect);
+@property (nonatomic, copy) void (^onFinish)(SLCapturedScreen *screen, NSRect rect);
 @property (nonatomic, copy) void (^onCancel)(void);
 @end
 
@@ -34,22 +47,18 @@
     if (!ctx || !self.captured.image) return;
 
     CGRect bounds = self.bounds;
-    // Draw frozen screen image
     CGContextDrawImage(ctx, bounds, self.captured.image);
 
-    // Dim overlay (~35% black)
     CGContextSetFillColorWithColor(ctx, [[NSColor blackColor] colorWithAlphaComponent:0.35].CGColor);
     CGContextFillRect(ctx, bounds);
 
     NSRect sel = [self selectionRect];
     if (sel.size.width >= 1 && sel.size.height >= 1) {
-        // Reveal original bright image inside selection
         CGContextSaveGState(ctx);
         CGContextClipToRect(ctx, sel);
         CGContextDrawImage(ctx, bounds, self.captured.image);
         CGContextRestoreGState(ctx);
 
-        // Crisp white border + subtle dark outer hairline for light backgrounds
         [[[NSColor blackColor] colorWithAlphaComponent:0.45] setStroke];
         NSBezierPath *outer = [NSBezierPath bezierPathWithRect:NSInsetRect(sel, -0.5, -0.5)];
         outer.lineWidth = 1.0;
@@ -60,8 +69,12 @@
         border.lineWidth = 1.5;
         [border stroke];
 
-        // Size badge (points)
-        NSString *label = [NSString stringWithFormat:@"%d × %d", (int)llround(sel.size.width), (int)llround(sel.size.height)];
+        CGFloat scale = (bounds.size.width > 0 && self.captured.image)
+            ? (CGFloat)CGImageGetWidth(self.captured.image) / bounds.size.width
+            : 1.0;
+        NSString *label = [NSString stringWithFormat:@"%ld × %ld",
+                           (long)llround(sel.size.width * scale),
+                           (long)llround(sel.size.height * scale)];
         NSDictionary *attrs = @{
             NSFontAttributeName: [NSFont monospacedDigitSystemFontOfSize:11 weight:NSFontWeightMedium],
             NSForegroundColorAttributeName: [NSColor whiteColor],
@@ -85,7 +98,6 @@
 
 - (NSPoint)clampedLocalPoint:(NSEvent *)event {
     NSPoint p = [self convertPoint:event.locationInWindow fromView:nil];
-    // Cross-screen drag: keep selection within the screen where the drag started.
     p.x = MAX(0, MIN(self.bounds.size.width, p.x));
     p.y = MAX(0, MIN(self.bounds.size.height, p.y));
     return p;
@@ -122,7 +134,7 @@
 }
 
 - (void)keyDown:(NSEvent *)event {
-    if (event.keyCode == 53) { // Escape
+    if (event.keyCode == 53) {
         if (self.onCancel) self.onCancel();
     }
 }
@@ -144,8 +156,10 @@
 @interface SelectionOverlay () {
     NSMutableArray<SLOverlayWindow *> *_windows;
     NSRunningApplication *_previousApp;
-    void (^_completion)(SLCapturedScreen * _Nullable, NSRect);
+    void (^_completion)(SLOverlayOutcome *);
     id _escMonitor;
+    SLCaptureMode _mode;
+    BOOL _inEditor;
 }
 @end
 
@@ -159,25 +173,33 @@
 }
 
 + (void)showWithScreens:(NSArray<SLCapturedScreen *> *)screens
+                   mode:(SLCaptureMode)mode
             previousApp:(nullable NSRunningApplication *)previousApp
-             completion:(void (^)(SLCapturedScreen * _Nullable selectedScreen, NSRect localCocoaRect))completion {
-    [[self shared] startWithScreens:screens previousApp:previousApp completion:completion];
+             completion:(void (^)(SLOverlayOutcome *outcome))completion {
+    [[self shared] startWithScreens:screens mode:mode previousApp:previousApp completion:completion];
 }
 
 + (void)cancel {
-    [[self shared] closeWithScreen:nil rect:NSZeroRect];
+    SLOverlayOutcome *o = [[SLOverlayOutcome alloc] init];
+    o.action = SLOverlayActionCancel;
+    [[self shared] finishWithOutcome:o];
 }
 
 - (void)startWithScreens:(NSArray<SLCapturedScreen *> *)screens
+                    mode:(SLCaptureMode)mode
              previousApp:(nullable NSRunningApplication *)previousApp
-              completion:(void (^)(SLCapturedScreen * _Nullable, NSRect))completion {
+              completion:(void (^)(SLOverlayOutcome *))completion {
     [self closeSilently];
 
     if (screens.count == 0) {
-        if (completion) completion(nil, NSZeroRect);
+        SLOverlayOutcome *o = [[SLOverlayOutcome alloc] init];
+        o.action = SLOverlayActionCancel;
+        if (completion) completion(o);
         return;
     }
 
+    _mode = mode;
+    _inEditor = NO;
     _previousApp = previousApp;
     _completion = [completion copy];
     _windows = [NSMutableArray arrayWithCapacity:screens.count];
@@ -201,10 +223,12 @@
         SLOverlayView *view = [[SLOverlayView alloc] initWithFrame:NSMakeRect(0, 0, cs.screen.frame.size.width, cs.screen.frame.size.height)];
         view.captured = cs;
         view.onFinish = ^(SLCapturedScreen *screen, NSRect rect) {
-            [weakSelf closeWithScreen:screen rect:rect];
+            [weakSelf handleSelectionOnWindow:win screen:screen rect:rect];
         };
         view.onCancel = ^{
-            [weakSelf closeWithScreen:nil rect:NSZeroRect];
+            SLOverlayOutcome *o = [[SLOverlayOutcome alloc] init];
+            o.action = SLOverlayActionCancel;
+            [weakSelf finishWithOutcome:o];
         };
 
         win.contentView = view;
@@ -212,7 +236,6 @@
         [_windows addObject:win];
     }
 
-    // Activate so Esc is delivered immediately, then order windows front.
     [NSApp activateIgnoringOtherApps:YES];
     SLOverlayWindow *keyCandidate = nil;
     NSPoint mouse = [NSEvent mouseLocation];
@@ -226,11 +249,76 @@
 
     _escMonitor = [NSEvent addLocalMonitorForEventsMatchingMask:NSEventMaskKeyDown handler:^NSEvent * _Nullable(NSEvent * _Nonnull event) {
         if (event.keyCode == 53) {
-            [weakSelf closeWithScreen:nil rect:NSZeroRect];
+            SLOverlayOutcome *o = [[SLOverlayOutcome alloc] init];
+            o.action = SLOverlayActionCancel;
+            [weakSelf finishWithOutcome:o];
             return nil;
         }
         return event;
     }];
+}
+
+- (void)handleSelectionOnWindow:(SLOverlayWindow *)win screen:(SLCapturedScreen *)screen rect:(NSRect)rect {
+    if (_mode == SLCaptureModeText) {
+        SLOverlayOutcome *o = [[SLOverlayOutcome alloc] init];
+        o.action = SLOverlayActionSelectRegion;
+        o.screen = screen;
+        o.localCocoaRect = rect;
+        [self finishWithOutcome:o];
+        return;
+    }
+
+    if (_inEditor) return;
+    _inEditor = YES;
+
+    EditorView *editor = [[EditorView alloc] initWithFrame:win.contentView.bounds
+                                            capturedScreen:screen
+                                             selectionRect:rect];
+    __weak SelectionOverlay *weakSelf = self;
+    editor.onCopy = ^(CGImageRef image, CGFloat scale, NSRect cocoaRect) {
+        SLOverlayOutcome *o = [[SLOverlayOutcome alloc] init];
+        o.action = SLOverlayActionCopyImage;
+        o.screen = screen;
+        o.localCocoaRect = cocoaRect;
+        o.image = image;
+        o.scale = scale;
+        [weakSelf finishWithOutcome:o];
+    };
+    editor.onSave = ^(CGImageRef image, CGFloat scale, NSRect cocoaRect) {
+        SLOverlayOutcome *o = [[SLOverlayOutcome alloc] init];
+        o.action = SLOverlayActionSaveImage;
+        o.screen = screen;
+        o.localCocoaRect = cocoaRect;
+        o.image = image;
+        o.scale = scale;
+        [weakSelf finishWithOutcome:o];
+    };
+    editor.onOCR = ^(CGImageRef rawImage, NSRect cocoaRect) {
+        SLOverlayOutcome *o = [[SLOverlayOutcome alloc] init];
+        o.action = SLOverlayActionOCRImage;
+        o.screen = screen;
+        o.localCocoaRect = cocoaRect;
+        o.image = rawImage;
+        [weakSelf finishWithOutcome:o];
+    };
+    editor.onPin = ^(CGImageRef image, CGFloat scale, NSRect cocoaRect) {
+        SLOverlayOutcome *o = [[SLOverlayOutcome alloc] init];
+        o.action = SLOverlayActionPinImage;
+        o.screen = screen;
+        o.localCocoaRect = cocoaRect;
+        o.image = image;
+        o.scale = scale;
+        [weakSelf finishWithOutcome:o];
+    };
+    editor.onCancel = ^{
+        SLOverlayOutcome *o = [[SLOverlayOutcome alloc] init];
+        o.action = SLOverlayActionCancel;
+        [weakSelf finishWithOutcome:o];
+    };
+
+    win.contentView = editor;
+    [win makeKeyAndOrderFront:nil];
+    [win makeFirstResponder:editor];
 }
 
 - (void)closeSilently {
@@ -242,10 +330,11 @@
         [win orderOut:nil];
     }
     [_windows removeAllObjects];
+    _inEditor = NO;
 }
 
-- (void)closeWithScreen:(nullable SLCapturedScreen *)screen rect:(NSRect)rect {
-    void (^cb)(SLCapturedScreen * _Nullable, NSRect) = _completion;
+- (void)finishWithOutcome:(SLOverlayOutcome *)outcome {
+    void (^cb)(SLOverlayOutcome *) = _completion;
     _completion = nil;
     NSRunningApplication *prev = _previousApp;
     _previousApp = nil;
@@ -256,7 +345,7 @@
         [prev activateWithOptions:0];
     }
 
-    if (cb) cb(screen, rect);
+    if (cb) cb(outcome);
 }
 
 @end

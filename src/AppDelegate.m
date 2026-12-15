@@ -1,5 +1,6 @@
 #import "AppDelegate.h"
 #import "HotkeyManager.h"
+#import "ImageExporter.h"
 #import "Localization.h"
 #import "Prefs.h"
 #import "ResultHUD.h"
@@ -41,12 +42,18 @@ static NSString * const kDidSetupLoginKey = @"ShotlineDidSetupLoginItem";
     NSUserDefaults *ud = [NSUserDefaults standardUserDefaults];
     [ud registerDefaults:@{
         ShotlineCheckForUpdatesKey: @YES,
+        ShotlineCaptureShortcutKey: @0,
         ShotlineShortcutKey: @0,
         ShotlinePlaySoundKey: @YES,
         ShotlineShowResultHUDKey: @YES,
         ShotlinePreferredLanguageKey: @"auto",
         ShotlineKeepLineBreaksKey: @YES,
         ShotlineLanguageCorrectionKey: @YES,
+        ShotlineSaveFormatKey: @"png",
+        ShotlineAskWhereToSaveKey: @NO,
+        ShotlineCopyWhenSavingKey: @NO,
+        ShotlineToolColorIndexKey: @0,
+        ShotlineToolWidthIndexKey: @1,
     }];
 
     _statusItem = [[NSStatusBar systemStatusBar] statusItemWithLength:NSVariableStatusItemLength];
@@ -82,10 +89,22 @@ static NSString * const kDidSetupLoginKey = @"ShotlineDidSetupLoginItem";
     [hk unregisterAll];
     __weak AppDelegate *weakSelf = self;
 
-    ShotlineShortcut s = ShotlineCurrentShortcut();
-    if (![hk registerKeyCode:s.keyCode modifiers:s.modifiers handler:^{ [weakSelf onCaptureText:nil]; }]) {
-        SLLog(@"The shortcut %@ is taken by another app", ShotlineShortcutText(s));
+    ShotlineShortcut cap = ShotlineCurrentCaptureShortcut();
+    BOOL capOK = [hk registerKeyCode:cap.keyCode modifiers:cap.modifiers handler:^{ [weakSelf onCaptureScreenshot:nil]; }];
+    if (!capOK) {
+        SLLog(@"The screenshot shortcut %@ is taken by another app", ShotlineShortcutText(cap));
     }
+
+    ShotlineShortcut s = ShotlineCurrentShortcut();
+    BOOL textOK = [hk registerKeyCode:s.keyCode modifiers:s.modifiers handler:^{ [weakSelf onCaptureText:nil]; }];
+    if (!textOK) {
+        SLLog(@"The text shortcut %@ is taken by another app", ShotlineShortcutText(s));
+    }
+
+    SettingsWindowController *swc = [SettingsWindowController sharedController];
+    swc.captureShortcutConflict = !capOK;
+    swc.textShortcutConflict = !textOK;
+    [swc refresh];
 
     NSEventModifierFlags repeatMods = NSEventModifierFlagControl | NSEventModifierFlagOption | NSEventModifierFlagShift;
     [hk registerKeyCode:kVK_ANSI_T modifiers:repeatMods handler:^{ [weakSelf onCaptureLastRegion:nil]; }];
@@ -221,7 +240,43 @@ static NSString * const kDidSetupLoginKey = @"ShotlineDidSetupLoginItem";
     CGImageRelease(cropped);
 }
 
-- (void)onCaptureText:(id)sender {
+- (void)saveCapturedImage:(CGImageRef)image scale:(CGFloat)scale onScreen:(nullable NSScreen *)screen {
+    if (!image) return;
+    NSUserDefaults *ud = [NSUserDefaults standardUserDefaults];
+    NSString *fmt = [ud stringForKey:ShotlineSaveFormatKey] ?: @"png";
+    NSString *ext = [fmt.lowercaseString isEqualToString:@"jpg"] ? @"jpg" : @"png";
+
+    NSURL *targetURL = nil;
+    if ([ud boolForKey:ShotlineAskWhereToSaveKey]) {
+        NSSavePanel *panel = [NSSavePanel savePanel];
+        panel.directoryURL = [ImageExporter saveDirectory];
+        panel.nameFieldStringValue = [ImageExporter filenameForDate:[NSDate date] extension:ext];
+        panel.allowedContentTypes = @[[ext isEqualToString:@"jpg"] ? UTTypeJPEG : UTTypePNG];
+        [NSApp activateIgnoringOtherApps:YES];
+        if ([panel runModal] != NSModalResponseOK || !panel.URL) return;
+        targetURL = panel.URL;
+    } else {
+        targetURL = [ImageExporter uniqueFileURLInDirectory:[ImageExporter saveDirectory] baseDate:[NSDate date] extension:ext];
+    }
+
+    NSError *err = nil;
+    if (![ImageExporter saveImage:image scale:scale toURL:targetURL format:ext error:&err]) {
+        SLLog(@"Failed to save screenshot: %@", err.localizedDescription);
+        return;
+    }
+
+    if ([ud boolForKey:ShotlineCopyWhenSavingKey]) {
+        [ImageExporter copyImageToPasteboard:image scale:scale];
+    }
+    if ([ud boolForKey:ShotlinePlaySoundKey]) {
+        [[NSSound soundNamed:@"Tink"] play];
+    }
+    if ([ud boolForKey:ShotlineShowResultHUDKey]) {
+        [[ResultHUD shared] showSavedFileURL:targetURL onScreen:screen];
+    }
+}
+
+- (void)startCaptureWithMode:(SLCaptureMode)mode {
     if (_capturing) return;
     if (![ScreenCapturer hasPermission]) {
         [self explainScreenRecordingPermission];
@@ -239,17 +294,53 @@ static NSString * const kDidSetupLoginKey = @"ShotlineDidSetupLoginItem";
             [s handleCaptureError:error];
             return;
         }
-        [SelectionOverlay showWithScreens:screens previousApp:prevApp completion:^(SLCapturedScreen *selected, NSRect localRect) {
+        [SelectionOverlay showWithScreens:screens mode:mode previousApp:prevApp completion:^(SLOverlayOutcome *outcome) {
             AppDelegate *inner = weakSelf;
             if (!inner) return;
             inner->_capturing = NO;
-            if (!selected) return;
-            inner->_hasLastRegion = YES;
-            inner->_lastDisplayID = selected.displayID;
-            inner->_lastCocoaRect = localRect;
-            [inner cropAndRecognizeScreen:selected cocoaRect:localRect];
+            switch (outcome.action) {
+                case SLOverlayActionCancel:
+                    break;
+                case SLOverlayActionSelectRegion:
+                    if (outcome.screen) {
+                        inner->_hasLastRegion = YES;
+                        inner->_lastDisplayID = outcome.screen.displayID;
+                        inner->_lastCocoaRect = outcome.localCocoaRect;
+                        [inner cropAndRecognizeScreen:outcome.screen cocoaRect:outcome.localCocoaRect];
+                    }
+                    break;
+                case SLOverlayActionCopyImage:
+                    if (outcome.image) {
+                        [ImageExporter copyImageToPasteboard:outcome.image scale:outcome.scale];
+                        if ([[NSUserDefaults standardUserDefaults] boolForKey:ShotlinePlaySoundKey]) {
+                            [[NSSound soundNamed:@"Tink"] play];
+                        }
+                    }
+                    break;
+                case SLOverlayActionSaveImage:
+                    if (outcome.image) {
+                        [inner saveCapturedImage:outcome.image scale:outcome.scale onScreen:outcome.screen.screen];
+                    }
+                    break;
+                case SLOverlayActionOCRImage:
+                    if (outcome.image) {
+                        [inner processImage:outcome.image onScreen:outcome.screen.screen];
+                    }
+                    break;
+                case SLOverlayActionPinImage:
+                    // Wired in S4
+                    break;
+            }
         }];
     }];
+}
+
+- (void)onCaptureScreenshot:(id)sender {
+    [self startCaptureWithMode:SLCaptureModeShot];
+}
+
+- (void)onCaptureText:(id)sender {
+    [self startCaptureWithMode:SLCaptureModeText];
 }
 
 - (nullable NSScreen *)screenWithDisplayID:(CGDirectDisplayID)displayID {
@@ -333,6 +424,16 @@ static NSString * const kDidSetupLoginKey = @"ShotlineDidSetupLoginItem";
 
 - (void)menuNeedsUpdate:(NSMenu *)menu {
     [menu removeAllItems];
+
+    ShotlineShortcut cap = ShotlineCurrentCaptureShortcut();
+    NSMenuItem *shot = [[NSMenuItem alloc] initWithTitle:L(@"Capture Screenshot")
+                                                  action:@selector(onCaptureScreenshot:)
+                                           keyEquivalent:@""];
+    shot.target = self;
+    shot.toolTip = ShotlineShortcutText(cap);
+    NSString *capKey = [[HotkeyManager displayStringForKeyCode:cap.keyCode modifiers:0] lowercaseString];
+    if (capKey.length == 1) { shot.keyEquivalent = capKey; shot.keyEquivalentModifierMask = cap.modifiers; }
+    [menu addItem:shot];
 
     ShotlineShortcut s = ShotlineCurrentShortcut();
     NSMenuItem *capture = [[NSMenuItem alloc] initWithTitle:L(@"Capture Text")
