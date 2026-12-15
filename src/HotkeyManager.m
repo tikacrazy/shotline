@@ -83,6 +83,7 @@ static UInt32 CarbonModifiers(NSEventModifierFlags flags) {
         case kVK_F4: key = @"F4"; break; case kVK_F5: key = @"F5"; break; case kVK_F6: key = @"F6"; break;
         case kVK_F7: key = @"F7"; break; case kVK_F8: key = @"F8"; break; case kVK_F9: key = @"F9"; break;
         case kVK_F10: key = @"F10"; break; case kVK_F11: key = @"F11"; break; case kVK_F12: key = @"F12"; break;
+        case kVK_F13: key = @"F13"; break; case kVK_F14: key = @"F14"; break; case kVK_F15: key = @"F15"; break;
         default: break;
     }
     if (!key) {

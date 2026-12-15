@@ -34,6 +34,7 @@ NSArray<NSValue *> *ShotlineCaptureShortcuts(void) {
         Box(kVK_ANSI_S, NSEventModifierFlagOption | NSEventModifierFlagCommand),
         Box(kVK_ANSI_S, NSEventModifierFlagControl | NSEventModifierFlagCommand),
         Box(kVK_ANSI_S, NSEventModifierFlagShift | NSEventModifierFlagCommand),
+        Box(kVK_F13, 0),
     ];
 }
 
