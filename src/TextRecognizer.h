@@ -3,7 +3,7 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-@interface TLRecognizeOptions : NSObject
+@interface SLRecognizeOptions : NSObject
 /// @"auto" or a language code from +supportedLanguageCodes (e.g. @"vi-VN", @"en-US").
 @property (nonatomic, copy) NSString *preferredLanguage;
 @property (nonatomic, assign) BOOL keepLineBreaks;
@@ -12,7 +12,7 @@ NS_ASSUME_NONNULL_BEGIN
 + (instancetype)optionsFromDefaults;
 @end
 
-@interface TLResult : NSObject
+@interface SLResult : NSObject
 @property (nonatomic, copy) NSString *text;
 @property (nonatomic, copy) NSArray<NSString *> *barcodes;
 @property (nonatomic, readonly) NSUInteger characterCount;
@@ -26,8 +26,8 @@ NS_ASSUME_NONNULL_BEGIN
 /// Recognizes text and barcodes on a background queue; calls completion on the main thread.
 /// Retains the CGImage for the duration of the call.
 + (void)recognizeImage:(CGImageRef)image
-               options:(nullable TLRecognizeOptions *)options
-            completion:(void (^)(TLResult *result))completion;
+               options:(nullable SLRecognizeOptions *)options
+            completion:(void (^)(SLResult *result))completion;
 
 @end
 

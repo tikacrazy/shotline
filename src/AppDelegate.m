@@ -14,9 +14,9 @@
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #import <os/log.h>
 
-#define TLLog(fmt, ...) os_log(OS_LOG_DEFAULT, "%{public}s", [[NSString stringWithFormat:(fmt), ##__VA_ARGS__] UTF8String])
+#define SLLog(fmt, ...) os_log(OS_LOG_DEFAULT, "%{public}s", [[NSString stringWithFormat:(fmt), ##__VA_ARGS__] UTF8String])
 
-static NSString * const kDidSetupLoginKey = @"TextlineDidSetupLoginItem";
+static NSString * const kDidSetupLoginKey = @"ShotlineDidSetupLoginItem";
 
 @interface AppDelegate () <NSMenuDelegate> {
     NSStatusItem *_statusItem;
@@ -40,41 +40,41 @@ static NSString * const kDidSetupLoginKey = @"TextlineDidSetupLoginItem";
 
     NSUserDefaults *ud = [NSUserDefaults standardUserDefaults];
     [ud registerDefaults:@{
-        TextlineCheckForUpdatesKey: @YES,
-        TextlineShortcutKey: @0,
-        TextlinePlaySoundKey: @YES,
-        TextlineShowResultHUDKey: @YES,
-        TextlinePreferredLanguageKey: @"auto",
-        TextlineKeepLineBreaksKey: @YES,
-        TextlineLanguageCorrectionKey: @YES,
+        ShotlineCheckForUpdatesKey: @YES,
+        ShotlineShortcutKey: @0,
+        ShotlinePlaySoundKey: @YES,
+        ShotlineShowResultHUDKey: @YES,
+        ShotlinePreferredLanguageKey: @"auto",
+        ShotlineKeepLineBreaksKey: @YES,
+        ShotlineLanguageCorrectionKey: @YES,
     }];
 
     _statusItem = [[NSStatusBar systemStatusBar] statusItemWithLength:NSVariableStatusItemLength];
-    _statusItem.autosaveName = @"textline";
-    NSImage *img = [NSImage imageWithSystemSymbolName:@"text.viewfinder" accessibilityDescription:@"Textline"];
+    _statusItem.autosaveName = @"shotline";
+    NSImage *img = [NSImage imageWithSystemSymbolName:@"text.viewfinder" accessibilityDescription:@"Shotline"];
     img.template = YES;
     _statusItem.button.image = img;
     _menu = [[NSMenu alloc] init];
     _menu.delegate = self;
     _statusItem.menu = _menu;
-    _statusItem.button.toolTip = [NSString stringWithFormat:L(@"Textline: capture text (%@)"), TextlineShortcutText(TextlineCurrentShortcut())];
+    _statusItem.button.toolTip = [NSString stringWithFormat:L(@"Shotline: capture text (%@)"), ShotlineShortcutText(ShotlineCurrentShortcut())];
 
     [self setupLoginItemOnFirstRun];
     [self registerShortcuts];
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(prefsChanged)
-                                                 name:TextlinePrefsDidChangeNotification object:nil];
+                                                 name:ShotlinePrefsDidChangeNotification object:nil];
 
     __weak AppDelegate *weakSelf = self;
-    _updateChecker = [[UpdateChecker alloc] initWithRepository:@"tikacrazy/textline" defaultsPrefix:@"Textline"];
+    _updateChecker = [[UpdateChecker alloc] initWithRepository:@"tikacrazy/shotline" defaultsPrefix:@"Shotline"];
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(10 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
         AppDelegate *s = weakSelf;
-        if (s && [[NSUserDefaults standardUserDefaults] boolForKey:TextlineCheckForUpdatesKey]) [s->_updateChecker checkInBackgroundIfDue];
+        if (s && [[NSUserDefaults standardUserDefaults] boolForKey:ShotlineCheckForUpdatesKey]) [s->_updateChecker checkInBackgroundIfDue];
     });
 }
 
 - (void)prefsChanged {
     [self registerShortcuts];
-    _statusItem.button.toolTip = [NSString stringWithFormat:L(@"Textline: capture text (%@)"), TextlineShortcutText(TextlineCurrentShortcut())];
+    _statusItem.button.toolTip = [NSString stringWithFormat:L(@"Shotline: capture text (%@)"), ShotlineShortcutText(ShotlineCurrentShortcut())];
 }
 
 - (void)registerShortcuts {
@@ -82,9 +82,9 @@ static NSString * const kDidSetupLoginKey = @"TextlineDidSetupLoginItem";
     [hk unregisterAll];
     __weak AppDelegate *weakSelf = self;
 
-    TextlineShortcut s = TextlineCurrentShortcut();
+    ShotlineShortcut s = ShotlineCurrentShortcut();
     if (![hk registerKeyCode:s.keyCode modifiers:s.modifiers handler:^{ [weakSelf onCaptureText:nil]; }]) {
-        TLLog(@"The shortcut %@ is taken by another app", TextlineShortcutText(s));
+        SLLog(@"The shortcut %@ is taken by another app", ShotlineShortcutText(s));
     }
 
     NSEventModifierFlags repeatMods = NSEventModifierFlagControl | NSEventModifierFlagOption | NSEventModifierFlagShift;
@@ -105,12 +105,12 @@ static NSString * const kDidSetupLoginKey = @"TextlineDidSetupLoginItem";
 - (void)processImage:(CGImageRef)image onScreen:(nullable NSScreen *)screen {
     if (!image) return;
     __weak AppDelegate *weakSelf = self;
-    [TextRecognizer recognizeImage:image options:[TLRecognizeOptions optionsFromDefaults] completion:^(TLResult *result) {
+    [TextRecognizer recognizeImage:image options:[SLRecognizeOptions optionsFromDefaults] completion:^(SLResult *result) {
         [weakSelf handleRecognitionResult:result onScreen:screen];
     }];
 }
 
-- (void)handleRecognitionResult:(TLResult *)result onScreen:(nullable NSScreen *)screen {
+- (void)handleRecognitionResult:(SLResult *)result onScreen:(nullable NSScreen *)screen {
     NSString *toCopy = nil;
     if (result.text.length > 0) {
         toCopy = result.text;
@@ -125,12 +125,12 @@ static NSString * const kDidSetupLoginKey = @"TextlineDidSetupLoginItem";
         [pb setString:toCopy forType:NSPasteboardTypeString];
         _lastResultText = toCopy;
 
-        if ([[NSUserDefaults standardUserDefaults] boolForKey:TextlinePlaySoundKey]) {
+        if ([[NSUserDefaults standardUserDefaults] boolForKey:ShotlinePlaySoundKey]) {
             [[NSSound soundNamed:@"Tink"] play];
         }
     }
 
-    if ([[NSUserDefaults standardUserDefaults] boolForKey:TextlineShowResultHUDKey]) {
+    if ([[NSUserDefaults standardUserDefaults] boolForKey:ShotlineShowResultHUDKey]) {
         [[ResultHUD shared] showResult:result onScreen:screen];
     }
 }
@@ -182,8 +182,8 @@ static NSString * const kDidSetupLoginKey = @"TextlineDidSetupLoginItem";
 - (void)explainScreenRecordingPermission {
     [NSApp activateIgnoringOtherApps:YES];
     NSAlert *a = [[NSAlert alloc] init];
-    a.messageText = L(@"Allow Textline to record your screen?");
-    a.informativeText = L(@"Textline needs Screen Recording access to capture the region you select. Captured images stay in memory and are never saved to disk or sent anywhere.\n\nIf you prefer not to grant this permission, you can still use \"Read Text from Copied Image\" from the menu.");
+    a.messageText = L(@"Allow Shotline to record your screen?");
+    a.informativeText = L(@"Shotline needs Screen Recording access to capture the region you select. Captured images stay in memory and are never saved to disk or sent anywhere.\n\nIf you prefer not to grant this permission, you can still use \"Read Text from Copied Image\" from the menu.");
     [a addButtonWithTitle:L(@"Open Settings")];
     [a addButtonWithTitle:L(@"Read from Copied Image")];
     [a addButtonWithTitle:L(@"Not Now")];
@@ -198,7 +198,7 @@ static NSString * const kDidSetupLoginKey = @"TextlineDidSetupLoginItem";
 }
 
 - (void)handleCaptureError:(NSError *)error {
-    TLLog(@"Screen capture failed: %@", error.localizedDescription);
+    SLLog(@"Screen capture failed: %@", error.localizedDescription);
     if ([ScreenCapturer hasPermission]) {
         [SettingsWindowController sharedController].needsRelaunchForPermission = YES;
         [self onSettings:nil];
@@ -207,7 +207,7 @@ static NSString * const kDidSetupLoginKey = @"TextlineDidSetupLoginItem";
     }
 }
 
-- (void)cropAndRecognizeScreen:(TLCapturedScreen *)screen cocoaRect:(NSRect)localRect {
+- (void)cropAndRecognizeScreen:(SLCapturedScreen *)screen cocoaRect:(NSRect)localRect {
     if (!screen || !screen.image) return;
     CGSize pixelSize = CGSizeMake(CGImageGetWidth(screen.image), CGImageGetHeight(screen.image));
     CGRect pixelRect = [ScreenCapturer pixelRectFromCocoaRect:localRect
@@ -231,7 +231,7 @@ static NSString * const kDidSetupLoginKey = @"TextlineDidSetupLoginItem";
     _capturing = YES;
     NSRunningApplication *prevApp = [NSWorkspace sharedWorkspace].frontmostApplication;
     __weak AppDelegate *weakSelf = self;
-    [ScreenCapturer captureAllScreensExcludingPID:getpid() completion:^(NSArray<TLCapturedScreen *> *screens, NSError *error) {
+    [ScreenCapturer captureAllScreensExcludingPID:getpid() completion:^(NSArray<SLCapturedScreen *> *screens, NSError *error) {
         AppDelegate *s = weakSelf;
         if (!s) return;
         if (error || screens.count == 0) {
@@ -239,7 +239,7 @@ static NSString * const kDidSetupLoginKey = @"TextlineDidSetupLoginItem";
             [s handleCaptureError:error];
             return;
         }
-        [SelectionOverlay showWithScreens:screens previousApp:prevApp completion:^(TLCapturedScreen *selected, NSRect localRect) {
+        [SelectionOverlay showWithScreens:screens previousApp:prevApp completion:^(SLCapturedScreen *selected, NSRect localRect) {
             AppDelegate *inner = weakSelf;
             if (!inner) return;
             inner->_capturing = NO;
@@ -274,7 +274,7 @@ static NSString * const kDidSetupLoginKey = @"TextlineDidSetupLoginItem";
 
     _capturing = YES;
     __weak AppDelegate *weakSelf = self;
-    [ScreenCapturer captureAllScreensExcludingPID:getpid() completion:^(NSArray<TLCapturedScreen *> *screens, NSError *error) {
+    [ScreenCapturer captureAllScreensExcludingPID:getpid() completion:^(NSArray<SLCapturedScreen *> *screens, NSError *error) {
         AppDelegate *s = weakSelf;
         if (!s) return;
         s->_capturing = NO;
@@ -282,8 +282,8 @@ static NSString * const kDidSetupLoginKey = @"TextlineDidSetupLoginItem";
             [s handleCaptureError:error];
             return;
         }
-        TLCapturedScreen *match = nil;
-        for (TLCapturedScreen *cs in screens) {
+        SLCapturedScreen *match = nil;
+        for (SLCapturedScreen *cs in screens) {
             if (cs.displayID == s->_lastDisplayID) { match = cs; break; }
         }
         if (!match) {
@@ -297,8 +297,8 @@ static NSString * const kDidSetupLoginKey = @"TextlineDidSetupLoginItem";
 - (void)onReadFromClipboard:(id)sender {
     CGImageRef cg = [self cgImageFromPasteboard];
     if (!cg) {
-        TLResult *empty = [[TLResult alloc] init];
-        if ([[NSUserDefaults standardUserDefaults] boolForKey:TextlineShowResultHUDKey]) {
+        SLResult *empty = [[SLResult alloc] init];
+        if ([[NSUserDefaults standardUserDefaults] boolForKey:ShotlineShowResultHUDKey]) {
             [[ResultHUD shared] showResult:empty onScreen:[NSScreen mainScreen]];
         }
         return;
@@ -334,12 +334,12 @@ static NSString * const kDidSetupLoginKey = @"TextlineDidSetupLoginItem";
 - (void)menuNeedsUpdate:(NSMenu *)menu {
     [menu removeAllItems];
 
-    TextlineShortcut s = TextlineCurrentShortcut();
+    ShotlineShortcut s = ShotlineCurrentShortcut();
     NSMenuItem *capture = [[NSMenuItem alloc] initWithTitle:L(@"Capture Text")
                                                      action:@selector(onCaptureText:)
                                               keyEquivalent:@""];
     capture.target = self;
-    capture.toolTip = TextlineShortcutText(s);
+    capture.toolTip = ShotlineShortcutText(s);
     NSString *key = [[HotkeyManager displayStringForKeyCode:s.keyCode modifiers:0] lowercaseString];
     if (key.length == 1) { capture.keyEquivalent = key; capture.keyEquivalentModifierMask = s.modifiers; }
     [menu addItem:capture];
@@ -391,7 +391,7 @@ static NSString * const kDidSetupLoginKey = @"TextlineDidSetupLoginItem";
     updates.target = self;
     [menu addItem:updates];
 
-    NSMenuItem *about = [[NSMenuItem alloc] initWithTitle:L(@"About Textline") action:@selector(onAbout:) keyEquivalent:@""];
+    NSMenuItem *about = [[NSMenuItem alloc] initWithTitle:L(@"About Shotline") action:@selector(onAbout:) keyEquivalent:@""];
     about.target = self;
     [menu addItem:about];
 

@@ -1,11 +1,11 @@
-<p align="center"><img src="docs/icon.png" width="128" alt="Textline icon" /></p>
+<p align="center"><img src="docs/icon.png" width="128" alt="Shotline icon" /></p>
 
-<h1 align="center">Textline</h1>
+<h1 align="center">Shotline</h1>
 <p align="center"><b>Capture text from anywhere on your Mac screen.</b><br/>A tiny native menu bar app that turns any selected region, image, or QR code into text on your clipboard, free and open source.</p>
 
 <p align="center">
   <a href="../../releases/latest"><b>⬇️ Download</b></a> ·
-  <a href="https://tikacrazy.github.io/textline/">🌐 Website</a> ·
+  <a href="https://tikacrazy.github.io/shotline/">🌐 Website</a> ·
   <a href="../../issues">🐛 Report a bug</a> ·
   <a href="../../issues">💡 Request a feature</a>
 </p>
@@ -17,9 +17,9 @@
   <img src="https://img.shields.io/badge/license-MIT-22C55E?style=flat-square" alt="MIT license" />
 </p>
 
-<p align="center"><img src="docs/screenshot.png" width="560" alt="Textline selecting a region on screen with the copied-text notification at the top right" /></p>
+<p align="center"><img src="docs/screenshot.png" width="560" alt="Shotline selecting a region on screen with the copied-text notification at the top right" /></p>
 
-## Why Textline?
+## Why Shotline?
 
 Sometimes text is right in front of you—in an image, a paused video, a scanned PDF, or an app that won't let you select it.
 
@@ -30,7 +30,7 @@ Press **⌃⌥T**, drag a box around it, and the text is on your clipboard in un
 - **Capture any region**: press **⌃⌥T**, drag across any window, video, or image, and release. Press `esc` to cancel.
 - **Repeat last region**: press **⌃⌥⇧T** to re-OCR the same region without dragging again—handy for subtitles or slides.
 - **On-device OCR with Vietnamese**: powered by Apple Vision (`VNRecognizeTextRequest`), supporting Vietnamese with diacritics, English, and dozens of other languages.
-- **QR codes & barcodes**: if your selection contains a QR code or barcode, Textline copies its payload; web links get an **Open Link** button.
+- **QR codes & barcodes**: if your selection contains a QR code or barcode, Shotline copies its payload; web links get an **Open Link** button.
 - **No Screen Recording? Still works**: use **Read Text from Copied Image** or **Read Text from Image File…** (PNG, JPEG, HEIC, TIFF, or the first page of a PDF) from the menu bar without any permission.
 - **Quick preview & edit**: a small notification shows how many characters were copied; click it to view or edit the captured text.
 - **Customizable recognition**: keep original line breaks or join lines into paragraphs, toggle spelling correction, or prioritize a specific language.
@@ -47,36 +47,36 @@ Press **⌃⌥T**, drag a box around it, and the text is on your clipboard in un
 
 ### Download (recommended)
 
-1. Download `Textline-x.y.z.zip` from the [latest release](../../releases/latest) and unzip it.
-2. Move **Textline.app** to your **Applications** folder.
-3. Open it. Textline is free and not notarized by Apple, so the first time macOS may say it can't verify the developer. Go to **System Settings → Privacy & Security** and click **Open Anyway**, or run:
+1. Download `Shotline-x.y.z.zip` from the [latest release](../../releases/latest) and unzip it.
+2. Move **Shotline.app** to your **Applications** folder.
+3. Open it. Shotline is free and not notarized by Apple, so the first time macOS may say it can't verify the developer. Go to **System Settings → Privacy & Security** and click **Open Anyway**, or run:
    ```bash
-   xattr -dr com.apple.quarantine /Applications/Textline.app
+   xattr -dr com.apple.quarantine /Applications/Shotline.app
    ```
    Stuck? The [step-by-step guide](https://github.com/tikacrazy/tikacrazy/blob/main/help/install-mac-apps.md) ([Tiếng Việt](https://github.com/tikacrazy/tikacrazy/blob/main/help/install-mac-apps.vi.md)) explains every message macOS shows, and why it may ask for your password.
-4. Press **⌃⌥T**. The first time, Textline asks for **Screen Recording** access: click **Open Settings**, turn on **Textline**, and quit & reopen Textline when prompted.
+4. Press **⌃⌥T**. The first time, Shotline asks for **Screen Recording** access: click **Open Settings**, turn on **Shotline**, and quit & reopen Shotline when prompted.
 
-On first launch Textline turns on **Launch at login** (you can turn this off in the menu or in Settings).
+On first launch Shotline turns on **Launch at login** (you can turn this off in the menu or in Settings).
 
 ### Homebrew
 
 ```bash
 brew tap tikacrazy/tap
 brew trust tikacrazy/tap        # newer Homebrew versions ask you to trust third-party taps once
-brew install --cask textline
+brew install --cask shotline
 ```
 
 ### Build from source
 
 ```bash
-git clone https://github.com/tikacrazy/textline.git
-cd textline
+git clone https://github.com/tikacrazy/shotline.git
+cd shotline
 make install      # builds a universal app and installs it to /Applications
 ```
 
 | Command | What it does |
 |---|---|
-| `make` | Build `build/Textline.app` |
+| `make` | Build `build/Shotline.app` |
 | `make run` | Build and launch from the build folder |
 | `make install` / `make uninstall` | Install to or remove from `/Applications` |
 | `make dist` | Build a release zip in `dist/` |
@@ -95,15 +95,15 @@ You can also click the **text viewfinder icon** in the menu bar to read text fro
 
 ## 🔒 Privacy
 
-- Captured screenshots live **only in memory** while Vision recognizes the text, and are released immediately afterward. Textline never writes images to disk, not even temporary files.
+- Captured screenshots live **only in memory** while Vision recognizes the text, and are released immediately afterward. Shotline never writes images to disk, not even temporary files.
 - **Screen Recording** permission is only used when you press the capture shortcut or choose **Capture Text** from the menu.
 - Recognition runs 100% locally on your Mac. Nothing is uploaded.
-- Its only network request is the optional daily update check to `api.github.com` for the latest Textline release, without sending anything about you or your Mac. You can turn it off in Settings.
+- Its only network request is the optional daily update check to `api.github.com` for the latest Shotline release, without sending anything about you or your Mac. You can turn it off in Settings.
 
 ## 🗑 Uninstall
 
-1. Choose **Quit** from the menu, then delete `/Applications/Textline.app`.
-2. Optionally remove Textline from **System Settings → Privacy & Security → Screen Recording** and from **General → Login Items**.
+1. Choose **Quit** from the menu, then delete `/Applications/Shotline.app`.
+2. Optionally remove Shotline from **System Settings → Privacy & Security → Screen Recording** and from **General → Login Items**.
 
 ## 🛠 Project structure
 
@@ -130,16 +130,16 @@ To release a new version, add a section to `CHANGELOG.md` and run `scripts/relea
 
 ## 🧠 How it was built
 
-Textline was designed and tested by me, with an AI assistant writing much of the code.
+Shotline was designed and tested by me, with an AI assistant writing much of the code.
 
 Sister apps: [Taskline](https://github.com/tikacrazy/taskline), a Windows-style taskbar, [Menuline](https://github.com/tikacrazy/menuline), which hides the menu bar icons you don't need, [Crispline](https://github.com/tikacrazy/crispline), for sharp text on external displays, and [Clipline](https://github.com/tikacrazy/clipline), clipboard history for your Mac.
 
 ## ⭐ Support
 
-Textline is free. If it saves you from retyping text from an image, give the repo a ⭐, report bugs or share it with a friend. It really helps.
+Shotline is free. If it saves you from retyping text from an image, give the repo a ⭐, report bugs or share it with a friend. It really helps.
 
 ## 📄 License
 
 [MIT](LICENSE) © 2026 Tika Crazy
 
-<sub>Apple, Mac and macOS are trademarks of Apple Inc. Textline is an independent project and is not affiliated with or endorsed by Apple.</sub>
+<sub>Apple, Mac and macOS are trademarks of Apple Inc. Shotline is an independent project and is not affiliated with or endorsed by Apple.</sub>

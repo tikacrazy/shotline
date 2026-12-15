@@ -2,7 +2,7 @@
 #import "Prefs.h"
 #import <Vision/Vision.h>
 
-@implementation TLRecognizeOptions
+@implementation SLRecognizeOptions
 
 - (instancetype)init {
     self = [super init];
@@ -16,21 +16,21 @@
 
 + (instancetype)optionsFromDefaults {
     NSUserDefaults *ud = [NSUserDefaults standardUserDefaults];
-    TLRecognizeOptions *opts = [[TLRecognizeOptions alloc] init];
-    NSString *lang = [ud stringForKey:TextlinePreferredLanguageKey];
+    SLRecognizeOptions *opts = [[SLRecognizeOptions alloc] init];
+    NSString *lang = [ud stringForKey:ShotlinePreferredLanguageKey];
     if (lang.length > 0) opts.preferredLanguage = lang;
-    if ([ud objectForKey:TextlineKeepLineBreaksKey]) {
-        opts.keepLineBreaks = [ud boolForKey:TextlineKeepLineBreaksKey];
+    if ([ud objectForKey:ShotlineKeepLineBreaksKey]) {
+        opts.keepLineBreaks = [ud boolForKey:ShotlineKeepLineBreaksKey];
     }
-    if ([ud objectForKey:TextlineLanguageCorrectionKey]) {
-        opts.usesLanguageCorrection = [ud boolForKey:TextlineLanguageCorrectionKey];
+    if ([ud objectForKey:ShotlineLanguageCorrectionKey]) {
+        opts.usesLanguageCorrection = [ud boolForKey:ShotlineLanguageCorrectionKey];
     }
     return opts;
 }
 
 @end
 
-@implementation TLResult
+@implementation SLResult
 
 - (instancetype)init {
     self = [super init];
@@ -53,7 +53,7 @@
     static dispatch_queue_t q;
     static dispatch_once_t once;
     dispatch_once(&once, ^{
-        q = dispatch_queue_create("io.github.tikacrazy.textline.ocr", DISPATCH_QUEUE_SERIAL);
+        q = dispatch_queue_create("io.github.tikacrazy.shotline.ocr", DISPATCH_QUEUE_SERIAL);
     });
     return q;
 }
@@ -214,16 +214,16 @@
 }
 
 + (void)recognizeImage:(CGImageRef)image
-               options:(nullable TLRecognizeOptions *)options
-            completion:(void (^)(TLResult *result))completion {
+               options:(nullable SLRecognizeOptions *)options
+            completion:(void (^)(SLResult *result))completion {
     if (!image) {
         dispatch_async(dispatch_get_main_queue(), ^{
-            if (completion) completion([[TLResult alloc] init]);
+            if (completion) completion([[SLResult alloc] init]);
         });
         return;
     }
 
-    TLRecognizeOptions *opts = options ?: [TLRecognizeOptions optionsFromDefaults];
+    SLRecognizeOptions *opts = options ?: [SLRecognizeOptions optionsFromDefaults];
     CGImageRef retained = CGImageRetain(image);
 
     dispatch_async([self workQueue], ^{
@@ -253,7 +253,7 @@
         [handler performRequests:@[textReq, barcodeReq] error:&err];
         CGImageRelease(target);
 
-        TLResult *result = [[TLResult alloc] init];
+        SLResult *result = [[SLResult alloc] init];
         if (!err) {
             result.text = [self assembleTextFromObservations:textReq.results
                                               keepLineBreaks:opts.keepLineBreaks];

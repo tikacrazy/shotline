@@ -1,8 +1,8 @@
 #!/bin/bash
-# Builds build/Textline.app from source. Requires Xcode Command Line Tools (clang).
+# Builds build/Shotline.app from source. Requires Xcode Command Line Tools (clang).
 set -euo pipefail
 
-APP_NAME="Textline"
+APP_NAME="Shotline"
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BUILD_DIR="$PROJECT_DIR/build"
 APP_DIR="$BUILD_DIR/$APP_NAME.app"

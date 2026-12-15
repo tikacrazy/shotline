@@ -1,6 +1,6 @@
 #import <Cocoa/Cocoa.h>
 
-/// The Textline Settings window.
+/// The Shotline Settings window.
 @interface SettingsWindowController : NSWindowController
 
 + (instancetype)sharedController;

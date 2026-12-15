@@ -37,7 +37,7 @@
                                                    styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskFullSizeContentView
                                                      backing:NSBackingStoreBuffered
                                                        defer:YES];
-    window.title = L(@"Textline Settings");
+    window.title = L(@"Shotline Settings");
     window.titlebarAppearsTransparent = YES;
     window.titleVisibility = NSWindowTitleHidden;
     window.movableByWindowBackground = YES;
@@ -70,10 +70,10 @@
     NSButton *checkNow = [NSButton buttonWithTitle:L(@"Check Now") target:self action:@selector(checkNow:)];
 
     _shortcut = [NSPopUpButton new];
-    for (NSValue *v in TextlineShortcuts()) {
-        TextlineShortcut s;
+    for (NSValue *v in ShotlineShortcuts()) {
+        ShotlineShortcut s;
         [v getValue:&s];
-        [_shortcut addItemWithTitle:TextlineShortcutText(s)];
+        [_shortcut addItemWithTitle:ShotlineShortcutText(s)];
     }
     _shortcut.target = self;
     _shortcut.action = @selector(chooseShortcut:);
@@ -104,12 +104,12 @@
     NSView *accessRow = [SettingsKit rowWithTitle:L(@"Screen Recording access") subtitle:@" " control:accessControls];
     _accessStatus = [self subtitleLabelIn:accessRow];
 
-    TextlineShortcut current = TextlineCurrentShortcut();
-    NSString *shortcutText = TextlineShortcutText(current);
+    ShotlineShortcut current = ShotlineCurrentShortcut();
+    NSString *shortcutText = ShotlineShortcutText(current);
     (void)shortcutText;
 
     NSArray<NSView *> *views = @[
-        [SettingsKit headerWithTitle:@"Textline" subtitle:L(@"Capture text from anywhere on screen")],
+        [SettingsKit headerWithTitle:@"Shotline" subtitle:L(@"Capture text from anywhere on screen")],
 
         [SettingsKit sectionTitle:L(@"General") symbol:@"gearshape.fill" color:[NSColor systemGrayColor]],
         [SettingsKit cardWithRows:@[
@@ -163,22 +163,22 @@
 }
 
 - (void)changed {
-    [[NSNotificationCenter defaultCenter] postNotificationName:TextlinePrefsDidChangeNotification object:nil];
+    [[NSNotificationCenter defaultCenter] postNotificationName:ShotlinePrefsDidChangeNotification object:nil];
 }
 
 - (void)refresh {
     NSUserDefaults *ud = [NSUserDefaults standardUserDefaults];
     _launchAtLogin.state = (SMAppService.mainAppService.status == SMAppServiceStatusEnabled) ? NSControlStateValueOn : NSControlStateValueOff;
-    _checkUpdates.state = [ud boolForKey:TextlineCheckForUpdatesKey] ? NSControlStateValueOn : NSControlStateValueOff;
+    _checkUpdates.state = [ud boolForKey:ShotlineCheckForUpdatesKey] ? NSControlStateValueOn : NSControlStateValueOff;
 
-    NSInteger shortcutIdx = [ud integerForKey:TextlineShortcutKey];
+    NSInteger shortcutIdx = [ud integerForKey:ShotlineShortcutKey];
     if (shortcutIdx < 0 || shortcutIdx >= _shortcut.numberOfItems) shortcutIdx = 0;
     [_shortcut selectItemAtIndex:shortcutIdx];
 
-    _playSound.state = [ud boolForKey:TextlinePlaySoundKey] ? NSControlStateValueOn : NSControlStateValueOff;
-    _showHUD.state = [ud boolForKey:TextlineShowResultHUDKey] ? NSControlStateValueOn : NSControlStateValueOff;
+    _playSound.state = [ud boolForKey:ShotlinePlaySoundKey] ? NSControlStateValueOn : NSControlStateValueOff;
+    _showHUD.state = [ud boolForKey:ShotlineShowResultHUDKey] ? NSControlStateValueOn : NSControlStateValueOff;
 
-    NSString *prefLang = [ud stringForKey:TextlinePreferredLanguageKey] ?: @"auto";
+    NSString *prefLang = [ud stringForKey:ShotlinePreferredLanguageKey] ?: @"auto";
     NSInteger langIdx = 0;
     for (NSInteger i = 0; i < _preferredLanguage.numberOfItems; i++) {
         NSString *rep = [_preferredLanguage itemAtIndex:i].representedObject;
@@ -186,15 +186,15 @@
     }
     [_preferredLanguage selectItemAtIndex:langIdx];
 
-    _keepLineBreaks.state = [ud boolForKey:TextlineKeepLineBreaksKey] ? NSControlStateValueOn : NSControlStateValueOff;
-    _languageCorrection.state = [ud boolForKey:TextlineLanguageCorrectionKey] ? NSControlStateValueOn : NSControlStateValueOff;
+    _keepLineBreaks.state = [ud boolForKey:ShotlineKeepLineBreaksKey] ? NSControlStateValueOn : NSControlStateValueOff;
+    _languageCorrection.state = [ud boolForKey:ShotlineLanguageCorrectionKey] ? NSControlStateValueOn : NSControlStateValueOff;
 
     BOOL granted = [ScreenCapturer hasPermission];
     BOOL showRelaunch = self.needsRelaunchForPermission || (granted && !_hadPermissionAtLaunch);
     _relaunchButton.hidden = !showRelaunch;
     _accessButton.hidden = granted && !showRelaunch;
     if (showRelaunch) {
-        _accessStatus.stringValue = L(@"Allowed. Quit and reopen Textline to start capturing.");
+        _accessStatus.stringValue = L(@"Allowed. Quit and reopen Shotline to start capturing.");
         _accessStatus.textColor = [NSColor systemOrangeColor];
     } else if (granted) {
         _accessStatus.stringValue = L(@"Allowed");
@@ -216,38 +216,38 @@
 }
 
 - (void)toggleUpdates:(NSSwitch *)sender {
-    [[NSUserDefaults standardUserDefaults] setBool:(sender.state == NSControlStateValueOn) forKey:TextlineCheckForUpdatesKey];
+    [[NSUserDefaults standardUserDefaults] setBool:(sender.state == NSControlStateValueOn) forKey:ShotlineCheckForUpdatesKey];
     [self changed];
 }
 
 - (void)chooseShortcut:(NSPopUpButton *)sender {
-    [[NSUserDefaults standardUserDefaults] setInteger:sender.indexOfSelectedItem forKey:TextlineShortcutKey];
+    [[NSUserDefaults standardUserDefaults] setInteger:sender.indexOfSelectedItem forKey:ShotlineShortcutKey];
     [self changed];
 }
 
 - (void)togglePlaySound:(NSSwitch *)sender {
-    [[NSUserDefaults standardUserDefaults] setBool:(sender.state == NSControlStateValueOn) forKey:TextlinePlaySoundKey];
+    [[NSUserDefaults standardUserDefaults] setBool:(sender.state == NSControlStateValueOn) forKey:ShotlinePlaySoundKey];
     [self changed];
 }
 
 - (void)toggleShowHUD:(NSSwitch *)sender {
-    [[NSUserDefaults standardUserDefaults] setBool:(sender.state == NSControlStateValueOn) forKey:TextlineShowResultHUDKey];
+    [[NSUserDefaults standardUserDefaults] setBool:(sender.state == NSControlStateValueOn) forKey:ShotlineShowResultHUDKey];
     [self changed];
 }
 
 - (void)choosePreferredLanguage:(NSPopUpButton *)sender {
     NSString *code = sender.selectedItem.representedObject ?: @"auto";
-    [[NSUserDefaults standardUserDefaults] setObject:code forKey:TextlinePreferredLanguageKey];
+    [[NSUserDefaults standardUserDefaults] setObject:code forKey:ShotlinePreferredLanguageKey];
     [self changed];
 }
 
 - (void)toggleKeepLineBreaks:(NSSwitch *)sender {
-    [[NSUserDefaults standardUserDefaults] setBool:(sender.state == NSControlStateValueOn) forKey:TextlineKeepLineBreaksKey];
+    [[NSUserDefaults standardUserDefaults] setBool:(sender.state == NSControlStateValueOn) forKey:ShotlineKeepLineBreaksKey];
     [self changed];
 }
 
 - (void)toggleLanguageCorrection:(NSSwitch *)sender {
-    [[NSUserDefaults standardUserDefaults] setBool:(sender.state == NSControlStateValueOn) forKey:TextlineLanguageCorrectionKey];
+    [[NSUserDefaults standardUserDefaults] setBool:(sender.state == NSControlStateValueOn) forKey:ShotlineLanguageCorrectionKey];
     [self changed];
 }
 

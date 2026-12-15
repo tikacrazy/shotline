@@ -1,4 +1,4 @@
-// Draws the 1024x1024 Textline icon: a viewfinder frame around lines of text on a violet-indigo gradient.
+// Draws the 1024x1024 Shotline icon: a viewfinder frame around lines of text on a violet-indigo gradient.
 // Build and run: clang -fobjc-arc -framework Cocoa scripts/render_icon.m -o /tmp/render_icon && /tmp/render_icon docs/icon.png
 // Then: scripts/make_icns.sh docs/icon.png
 #import <Cocoa/Cocoa.h>

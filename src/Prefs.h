@@ -1,21 +1,21 @@
 #import <Cocoa/Cocoa.h>
 
-extern NSString * const TextlineCheckForUpdatesKey;   // BOOL
-extern NSString * const TextlineShortcutKey;          // index into TextlineShortcuts()
-extern NSString * const TextlinePlaySoundKey;         // BOOL
-extern NSString * const TextlineShowResultHUDKey;     // BOOL
-extern NSString * const TextlinePreferredLanguageKey; // NSString: @"auto" or BCP-47 code
-extern NSString * const TextlineKeepLineBreaksKey;    // BOOL
-extern NSString * const TextlineLanguageCorrectionKey;// BOOL
-extern NSString * const TextlinePrefsDidChangeNotification;
+extern NSString * const ShotlineCheckForUpdatesKey;   // BOOL
+extern NSString * const ShotlineShortcutKey;          // index into ShotlineShortcuts()
+extern NSString * const ShotlinePlaySoundKey;         // BOOL
+extern NSString * const ShotlineShowResultHUDKey;     // BOOL
+extern NSString * const ShotlinePreferredLanguageKey; // NSString: @"auto" or BCP-47 code
+extern NSString * const ShotlineKeepLineBreaksKey;    // BOOL
+extern NSString * const ShotlineLanguageCorrectionKey;// BOOL
+extern NSString * const ShotlinePrefsDidChangeNotification;
 
 /// A global shortcut that starts screen capture.
 typedef struct {
     UInt32 keyCode;
     NSEventModifierFlags modifiers;
-} TextlineShortcut;
+} ShotlineShortcut;
 
 /// The shortcuts to choose from. The first (⌃⌥T) is the default.
-NSArray<NSValue *> *TextlineShortcuts(void);
-TextlineShortcut TextlineCurrentShortcut(void);
-NSString *TextlineShortcutText(TextlineShortcut s);
+NSArray<NSValue *> *ShotlineShortcuts(void);
+ShotlineShortcut ShotlineCurrentShortcut(void);
+NSString *ShotlineShortcutText(ShotlineShortcut s);

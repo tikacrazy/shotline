@@ -1,11 +1,11 @@
-/* Textline — English UI strings. */
+/* Shotline — English UI strings. */
 
 "%@ %@ is available" = "%@ %@ is available";
 "%@ is up to date" = "%@ is up to date";
-"About Textline" = "About Textline";
-"Allow Textline to record your screen?" = "Allow Textline to record your screen?";
+"About Shotline" = "About Shotline";
+"Allow Shotline to record your screen?" = "Allow Shotline to record your screen?";
 "Allowed" = "Allowed";
-"Allowed. Quit and reopen Textline to start capturing." = "Allowed. Quit and reopen Textline to start capturing.";
+"Allowed. Quit and reopen Shotline to start capturing." = "Allowed. Quit and reopen Shotline to start capturing.";
 "Automatic" = "Automatic";
 "Automatic detects the language for each capture." = "Automatic detects the language for each capture.";
 "Automatic spelling correction" = "Automatic spelling correction";
@@ -62,9 +62,9 @@
 "Show result notification" = "Show result notification";
 "Skip This Version" = "Skip This Version";
 "System Default" = "System Default";
-"Textline Settings" = "Textline Settings";
-"Textline needs Screen Recording access to capture the region you select. Captured images stay in memory and are never saved to disk or sent anywhere.\n\nIf you prefer not to grant this permission, you can still use \"Read Text from Copied Image\" from the menu." = "Textline needs Screen Recording access to capture the region you select. Captured images stay in memory and are never saved to disk or sent anywhere.\n\nIf you prefer not to grant this permission, you can still use \"Read Text from Copied Image\" from the menu.";
-"Textline: capture text (%@)" = "Textline: capture text (%@)";
+"Shotline Settings" = "Shotline Settings";
+"Shotline needs Screen Recording access to capture the region you select. Captured images stay in memory and are never saved to disk or sent anywhere.\n\nIf you prefer not to grant this permission, you can still use \"Read Text from Copied Image\" from the menu." = "Shotline needs Screen Recording access to capture the region you select. Captured images stay in memory and are never saved to disk or sent anywhere.\n\nIf you prefer not to grant this permission, you can still use \"Read Text from Copied Image\" from the menu.";
+"Shotline: capture text (%@)" = "Shotline: capture text (%@)";
 "Version %@" = "Version %@";
 "Works in every app." = "Works in every app.";
 "You have the latest version (%@)." = "You have the latest version (%@).";

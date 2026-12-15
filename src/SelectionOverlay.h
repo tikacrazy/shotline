@@ -6,9 +6,9 @@ NS_ASSUME_NONNULL_BEGIN
 /// Full-screen borderless overlay across all connected displays for dragging a selection rect.
 @interface SelectionOverlay : NSObject
 
-+ (void)showWithScreens:(NSArray<TLCapturedScreen *> *)screens
++ (void)showWithScreens:(NSArray<SLCapturedScreen *> *)screens
             previousApp:(nullable NSRunningApplication *)previousApp
-             completion:(void (^)(TLCapturedScreen * _Nullable selectedScreen, NSRect localCocoaRect))completion;
+             completion:(void (^)(SLCapturedScreen * _Nullable selectedScreen, NSRect localCocoaRect))completion;
 
 + (void)cancel;
 

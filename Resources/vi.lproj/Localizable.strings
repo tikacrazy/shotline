@@ -1,11 +1,11 @@
-/* Textline — Tiếng Việt. */
+/* Shotline — Tiếng Việt. */
 
 "%@ %@ is available" = "Đã có %@ %@";
 "%@ is up to date" = "%@ đang là bản mới nhất";
-"About Textline" = "Giới thiệu Textline";
-"Allow Textline to record your screen?" = "Cho phép Textline ghi màn hình?";
+"About Shotline" = "Giới thiệu Shotline";
+"Allow Shotline to record your screen?" = "Cho phép Shotline ghi màn hình?";
 "Allowed" = "Đã cho phép";
-"Allowed. Quit and reopen Textline to start capturing." = "Đã cho phép. Thoát và mở lại Textline để bắt đầu chụp.";
+"Allowed. Quit and reopen Shotline to start capturing." = "Đã cho phép. Thoát và mở lại Shotline để bắt đầu chụp.";
 "Automatic" = "Tự động";
 "Automatic detects the language for each capture." = "Tự động nhận biết ngôn ngữ cho mỗi lần chụp.";
 "Automatic spelling correction" = "Sửa chính tả tự động";
@@ -62,9 +62,9 @@
 "Show result notification" = "Hiện thông báo kết quả";
 "Skip This Version" = "Bỏ qua bản này";
 "System Default" = "Theo hệ thống";
-"Textline Settings" = "Cài đặt Textline";
-"Textline needs Screen Recording access to capture the region you select. Captured images stay in memory and are never saved to disk or sent anywhere.\n\nIf you prefer not to grant this permission, you can still use \"Read Text from Copied Image\" from the menu." = "Textline cần quyền Ghi màn hình để chụp vùng bạn chọn. Ảnh chụp chỉ nằm trong RAM, không bao giờ lưu xuống đĩa hay gửi đi đâu.\n\nNếu chưa muốn cấp quyền, bạn vẫn có thể dùng \"Đọc chữ từ ảnh đã sao chép\" trong menu.";
-"Textline: capture text (%@)" = "Textline: chụp chữ (%@)";
+"Shotline Settings" = "Cài đặt Shotline";
+"Shotline needs Screen Recording access to capture the region you select. Captured images stay in memory and are never saved to disk or sent anywhere.\n\nIf you prefer not to grant this permission, you can still use \"Read Text from Copied Image\" from the menu." = "Shotline cần quyền Ghi màn hình để chụp vùng bạn chọn. Ảnh chụp chỉ nằm trong RAM, không bao giờ lưu xuống đĩa hay gửi đi đâu.\n\nNếu chưa muốn cấp quyền, bạn vẫn có thể dùng \"Đọc chữ từ ảnh đã sao chép\" trong menu.";
+"Shotline: capture text (%@)" = "Shotline: chụp chữ (%@)";
 "Version %@" = "Phiên bản %@";
 "Works in every app." = "Dùng được trong mọi app.";
 "You have the latest version (%@)." = "Bạn đang dùng bản mới nhất (%@).";

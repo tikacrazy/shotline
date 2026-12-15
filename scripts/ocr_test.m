@@ -59,10 +59,10 @@ static CGImageRef RenderQRImage(NSString *payload) {
     return cg;
 }
 
-static TLResult *RunOCR(CGImageRef img, TLRecognizeOptions *opts) {
-    __block TLResult *res = nil;
+static SLResult *RunOCR(CGImageRef img, SLRecognizeOptions *opts) {
+    __block SLResult *res = nil;
     __block BOOL done = NO;
-    [TextRecognizer recognizeImage:img options:opts completion:^(TLResult *r) {
+    [TextRecognizer recognizeImage:img options:opts completion:^(SLResult *r) {
         res = r;
         done = YES;
     }];
@@ -91,7 +91,7 @@ int main(int argc, const char *argv[]) {
                                              [NSFont systemFontOfSize:22],
                                              [NSColor blackColor], [NSColor whiteColor],
                                              CGSizeMake(600, 120));
-            TLResult *r = RunOCR(img, nil);
+            SLResult *r = RunOCR(img, nil);
             CGImageRelease(img);
             NSLog(@"[English] -> %@", r.text);
             if (![r.text containsString:@"quick brown fox"]) {
@@ -102,13 +102,13 @@ int main(int argc, const char *argv[]) {
 
         // 2. Vietnamese with diacritics
         {
-            TLRecognizeOptions *opts = [[TLRecognizeOptions alloc] init];
+            SLRecognizeOptions *opts = [[SLRecognizeOptions alloc] init];
             opts.preferredLanguage = @"vi";
             CGImageRef img = RenderTextImage(@"Hôm nay trời đẹp quá, chúng ta đi dạo nhé.",
                                              [NSFont systemFontOfSize:24],
                                              [NSColor blackColor], [NSColor whiteColor],
                                              CGSizeMake(700, 120));
-            TLResult *r = RunOCR(img, opts);
+            SLResult *r = RunOCR(img, opts);
             CGImageRelease(img);
             NSLog(@"[Vietnamese] -> %@", r.text);
             if (![r.text containsString:@"Hôm nay"] || ![r.text containsString:@"trời"] || ![r.text containsString:@"nhé"]) {
@@ -123,13 +123,13 @@ int main(int argc, const char *argv[]) {
                                              [NSFont systemFontOfSize:22],
                                              [NSColor blackColor], [NSColor whiteColor],
                                              CGSizeMake(500, 140));
-            TLRecognizeOptions *optsKeep = [[TLRecognizeOptions alloc] init];
+            SLRecognizeOptions *optsKeep = [[SLRecognizeOptions alloc] init];
             optsKeep.keepLineBreaks = YES;
-            TLResult *r1 = RunOCR(img, optsKeep);
+            SLResult *r1 = RunOCR(img, optsKeep);
 
-            TLRecognizeOptions *optsJoin = [[TLRecognizeOptions alloc] init];
+            SLRecognizeOptions *optsJoin = [[SLRecognizeOptions alloc] init];
             optsJoin.keepLineBreaks = NO;
-            TLResult *r2 = RunOCR(img, optsJoin);
+            SLResult *r2 = RunOCR(img, optsJoin);
             CGImageRelease(img);
             NSLog(@"[Multiline keep=YES] -> %@", [r1.text stringByReplacingOccurrencesOfString:@"\n" withString:@"\\n"]);
             NSLog(@"[Multiline keep=NO]  -> %@", [r2.text stringByReplacingOccurrencesOfString:@"\n" withString:@"\\n"]);
@@ -145,7 +145,7 @@ int main(int argc, const char *argv[]) {
                                              [NSFont systemFontOfSize:11],
                                              [NSColor blackColor], [NSColor whiteColor],
                                              CGSizeMake(300, 50));
-            TLResult *r = RunOCR(img, nil);
+            SLResult *r = RunOCR(img, nil);
             CGImageRelease(img);
             NSLog(@"[Small 11pt] -> %@", r.text);
             if (![Normalize(r.text).lowercaseString containsString:@"small"]) {
@@ -160,7 +160,7 @@ int main(int argc, const char *argv[]) {
                                              [NSFont systemFontOfSize:22],
                                              [NSColor whiteColor], [NSColor colorWithWhite:0.1 alpha:1.0],
                                              CGSizeMake(400, 100));
-            TLResult *r = RunOCR(img, nil);
+            SLResult *r = RunOCR(img, nil);
             CGImageRelease(img);
             NSLog(@"[White on dark] -> %@", r.text);
             if (![r.text.lowercaseString containsString:@"white text"]) {
@@ -171,11 +171,11 @@ int main(int argc, const char *argv[]) {
 
         // 6. QR Code
         {
-            CGImageRef img = RenderQRImage(@"https://tikacrazy.github.io/textline");
-            TLResult *r = RunOCR(img, nil);
+            CGImageRef img = RenderQRImage(@"https://tikacrazy.github.io/shotline");
+            SLResult *r = RunOCR(img, nil);
             CGImageRelease(img);
             NSLog(@"[QR] -> %@", r.barcodes);
-            if (![r.barcodes containsObject:@"https://tikacrazy.github.io/textline"]) {
+            if (![r.barcodes containsObject:@"https://tikacrazy.github.io/shotline"]) {
                 NSLog(@"FAIL: QR code detection");
                 failures++;
             }

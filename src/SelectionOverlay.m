@@ -1,17 +1,17 @@
 #import "SelectionOverlay.h"
 
-@class TLOverlayWindow;
+@class SLOverlayWindow;
 
-@interface TLOverlayView : NSView
-@property (nonatomic, strong) TLCapturedScreen *captured;
+@interface SLOverlayView : NSView
+@property (nonatomic, strong) SLCapturedScreen *captured;
 @property (nonatomic, assign) BOOL dragging;
 @property (nonatomic, assign) NSPoint startPoint;
 @property (nonatomic, assign) NSPoint currentPoint;
-@property (nonatomic, copy) void (^onFinish)(TLCapturedScreen * _Nullable screen, NSRect rect);
+@property (nonatomic, copy) void (^onFinish)(SLCapturedScreen * _Nullable screen, NSRect rect);
 @property (nonatomic, copy) void (^onCancel)(void);
 @end
 
-@implementation TLOverlayView
+@implementation SLOverlayView
 
 - (BOOL)acceptsFirstResponder { return YES; }
 - (BOOL)acceptsFirstMouse:(NSEvent *)event { return YES; }
@@ -133,18 +133,18 @@
 
 @end
 
-@interface TLOverlayWindow : NSWindow
+@interface SLOverlayWindow : NSWindow
 @end
 
-@implementation TLOverlayWindow
+@implementation SLOverlayWindow
 - (BOOL)canBecomeKeyWindow { return YES; }
 - (BOOL)canBecomeMainWindow { return YES; }
 @end
 
 @interface SelectionOverlay () {
-    NSMutableArray<TLOverlayWindow *> *_windows;
+    NSMutableArray<SLOverlayWindow *> *_windows;
     NSRunningApplication *_previousApp;
-    void (^_completion)(TLCapturedScreen * _Nullable, NSRect);
+    void (^_completion)(SLCapturedScreen * _Nullable, NSRect);
     id _escMonitor;
 }
 @end
@@ -158,9 +158,9 @@
     return instance;
 }
 
-+ (void)showWithScreens:(NSArray<TLCapturedScreen *> *)screens
++ (void)showWithScreens:(NSArray<SLCapturedScreen *> *)screens
             previousApp:(nullable NSRunningApplication *)previousApp
-             completion:(void (^)(TLCapturedScreen * _Nullable selectedScreen, NSRect localCocoaRect))completion {
+             completion:(void (^)(SLCapturedScreen * _Nullable selectedScreen, NSRect localCocoaRect))completion {
     [[self shared] startWithScreens:screens previousApp:previousApp completion:completion];
 }
 
@@ -168,9 +168,9 @@
     [[self shared] closeWithScreen:nil rect:NSZeroRect];
 }
 
-- (void)startWithScreens:(NSArray<TLCapturedScreen *> *)screens
+- (void)startWithScreens:(NSArray<SLCapturedScreen *> *)screens
              previousApp:(nullable NSRunningApplication *)previousApp
-              completion:(void (^)(TLCapturedScreen * _Nullable, NSRect))completion {
+              completion:(void (^)(SLCapturedScreen * _Nullable, NSRect))completion {
     [self closeSilently];
 
     if (screens.count == 0) {
@@ -183,8 +183,8 @@
     _windows = [NSMutableArray arrayWithCapacity:screens.count];
 
     __weak SelectionOverlay *weakSelf = self;
-    for (TLCapturedScreen *cs in screens) {
-        TLOverlayWindow *win = [[TLOverlayWindow alloc] initWithContentRect:cs.screen.frame
+    for (SLCapturedScreen *cs in screens) {
+        SLOverlayWindow *win = [[SLOverlayWindow alloc] initWithContentRect:cs.screen.frame
                                                                   styleMask:NSWindowStyleMaskBorderless
                                                                     backing:NSBackingStoreBuffered
                                                                       defer:NO];
@@ -198,9 +198,9 @@
                                  NSWindowCollectionBehaviorFullScreenAuxiliary |
                                  NSWindowCollectionBehaviorStationary;
 
-        TLOverlayView *view = [[TLOverlayView alloc] initWithFrame:NSMakeRect(0, 0, cs.screen.frame.size.width, cs.screen.frame.size.height)];
+        SLOverlayView *view = [[SLOverlayView alloc] initWithFrame:NSMakeRect(0, 0, cs.screen.frame.size.width, cs.screen.frame.size.height)];
         view.captured = cs;
-        view.onFinish = ^(TLCapturedScreen *screen, NSRect rect) {
+        view.onFinish = ^(SLCapturedScreen *screen, NSRect rect) {
             [weakSelf closeWithScreen:screen rect:rect];
         };
         view.onCancel = ^{
@@ -214,13 +214,13 @@
 
     // Activate so Esc is delivered immediately, then order windows front.
     [NSApp activateIgnoringOtherApps:YES];
-    TLOverlayWindow *keyCandidate = nil;
+    SLOverlayWindow *keyCandidate = nil;
     NSPoint mouse = [NSEvent mouseLocation];
-    for (TLOverlayWindow *win in _windows) {
+    for (SLOverlayWindow *win in _windows) {
         [win orderFrontRegardless];
         if (NSPointInRect(mouse, win.frame)) keyCandidate = win;
     }
-    TLOverlayWindow *targetWin = keyCandidate ?: _windows.firstObject;
+    SLOverlayWindow *targetWin = keyCandidate ?: _windows.firstObject;
     [targetWin makeKeyAndOrderFront:nil];
     [targetWin makeFirstResponder:targetWin.contentView];
 
@@ -238,14 +238,14 @@
         [NSEvent removeMonitor:_escMonitor];
         _escMonitor = nil;
     }
-    for (TLOverlayWindow *win in _windows) {
+    for (SLOverlayWindow *win in _windows) {
         [win orderOut:nil];
     }
     [_windows removeAllObjects];
 }
 
-- (void)closeWithScreen:(nullable TLCapturedScreen *)screen rect:(NSRect)rect {
-    void (^cb)(TLCapturedScreen * _Nullable, NSRect) = _completion;
+- (void)closeWithScreen:(nullable SLCapturedScreen *)screen rect:(NSRect)rect {
+    void (^cb)(SLCapturedScreen * _Nullable, NSRect) = _completion;
     _completion = nil;
     NSRunningApplication *prev = _previousApp;
     _previousApp = nil;

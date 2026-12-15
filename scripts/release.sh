@@ -18,7 +18,7 @@ fi
 
 cd "$(dirname "$0")/.."
 PLIST="Info.plist"
-ZIP="dist/Textline-$VERSION.zip"
+ZIP="dist/Shotline-$VERSION.zip"
 
 if ! grep -q "^## \[$VERSION\]" CHANGELOG.md; then
     echo "CHANGELOG.md has no \"## [$VERSION]\" section yet. Add one first." >&2
@@ -62,9 +62,9 @@ git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push
 git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin "v$VERSION"
 NOTES="$(mktemp)"
 awk "/^## \\[${VERSION}\\]/{f=1;next} /^## \\[/{f=0} f" CHANGELOG.md > "$NOTES"
-gh release create "v$VERSION" "$ZIP" --title "Textline $VERSION" --notes-file "$NOTES"
+gh release create "v$VERSION" "$ZIP" --title "Shotline $VERSION" --notes-file "$NOTES"
 rm -f "$NOTES"
-echo "✅ Published Textline $VERSION"
+echo "✅ Published Shotline $VERSION"
 if [[ -x ../homebrew-tap/update.sh ]]; then
-    echo "Next, update Homebrew: (cd ../homebrew-tap && ./update.sh textline && git commit -qam 'Textline $VERSION' && git push)"
+    echo "Next, update Homebrew: (cd ../homebrew-tap && ./update.sh shotline && git commit -qam 'Shotline $VERSION' && git push)"
 fi

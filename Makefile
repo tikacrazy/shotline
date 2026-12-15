@@ -1,4 +1,4 @@
-APP_NAME     = Textline
+APP_NAME     = Shotline
 VERSION      = $(shell /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Info.plist)
 BUILD_DIR    = build
 APP_BUNDLE   = $(BUILD_DIR)/$(APP_NAME).app

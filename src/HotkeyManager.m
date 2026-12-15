@@ -46,7 +46,7 @@ static UInt32 CarbonModifiers(NSEventModifierFlags flags) {
 }
 
 - (BOOL)registerKeyCode:(UInt32)keyCode modifiers:(NSEventModifierFlags)modifiers handler:(void (^)(void))handler {
-    EventHotKeyID hkID = { .signature = 'TEXT', .id = ++_nextId };
+    EventHotKeyID hkID = { .signature = 'SHOT', .id = ++_nextId };
     EventHotKeyRef ref = NULL;
     OSStatus st = RegisterEventHotKey(keyCode, CarbonModifiers(modifiers), hkID, GetApplicationEventTarget(), 0, &ref);
     if (st != noErr || !ref) return NO;

@@ -9,7 +9,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 + (instancetype)shared;
 
-- (void)showResult:(TLResult *)result onScreen:(nullable NSScreen *)screen;
+- (void)showResult:(SLResult *)result onScreen:(nullable NSScreen *)screen;
 - (void)hide;
 
 @end

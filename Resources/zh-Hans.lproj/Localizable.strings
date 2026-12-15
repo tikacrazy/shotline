@@ -1,11 +1,11 @@
-/* Textline — 简体中文. */
+/* Shotline — 简体中文. */
 
 "%@ %@ is available" = "%@ %@ 已发布";
 "%@ is up to date" = "%@ 已是最新版本";
-"About Textline" = "关于 Textline";
-"Allow Textline to record your screen?" = "允许 Textline 录制你的屏幕吗？";
+"About Shotline" = "关于 Shotline";
+"Allow Shotline to record your screen?" = "允许 Shotline 录制你的屏幕吗？";
 "Allowed" = "已允许";
-"Allowed. Quit and reopen Textline to start capturing." = "已允许。请退出并重新打开 Textline 以开始取词。";
+"Allowed. Quit and reopen Shotline to start capturing." = "已允许。请退出并重新打开 Shotline 以开始取词。";
 "Automatic" = "自动";
 "Automatic detects the language for each capture." = "自动模式会在每次取词时自动识别语言。";
 "Automatic spelling correction" = "自动拼写纠正";
@@ -62,9 +62,9 @@
 "Show result notification" = "显示结果通知";
 "Skip This Version" = "跳过此版本";
 "System Default" = "跟随系统";
-"Textline Settings" = "Textline 设置";
-"Textline needs Screen Recording access to capture the region you select. Captured images stay in memory and are never saved to disk or sent anywhere.\n\nIf you prefer not to grant this permission, you can still use \"Read Text from Copied Image\" from the menu." = "Textline 需要“屏幕录制”权限来截取你选择的区域。图片仅保存在内存中，绝不写入磁盘或上传。\n\n如果你暂不想授予权限，仍可使用菜单中的“从剪贴板图片识别文字”。";
-"Textline: capture text (%@)" = "Textline: 屏幕取词 (%@)";
+"Shotline Settings" = "Shotline 设置";
+"Shotline needs Screen Recording access to capture the region you select. Captured images stay in memory and are never saved to disk or sent anywhere.\n\nIf you prefer not to grant this permission, you can still use \"Read Text from Copied Image\" from the menu." = "Shotline 需要“屏幕录制”权限来截取你选择的区域。图片仅保存在内存中，绝不写入磁盘或上传。\n\n如果你暂不想授予权限，仍可使用菜单中的“从剪贴板图片识别文字”。";
+"Shotline: capture text (%@)" = "Shotline: 屏幕取词 (%@)";
 "Version %@" = "版本 %@";
 "Works in every app." = "在所有应用中均可使用。";
 "You have the latest version (%@)." = "你已是最新版本（%@）。";

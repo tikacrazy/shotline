@@ -1,11 +1,11 @@
-/* Textline — Deutsch. */
+/* Shotline — Deutsch. */
 
 "%@ %@ is available" = "%@ %@ ist verfügbar";
 "%@ is up to date" = "%@ ist auf dem neuesten Stand";
-"About Textline" = "Über Textline";
-"Allow Textline to record your screen?" = "Textline erlauben, Ihren Bildschirm aufzunehmen?";
+"About Shotline" = "Über Shotline";
+"Allow Shotline to record your screen?" = "Shotline erlauben, Ihren Bildschirm aufzunehmen?";
 "Allowed" = "Erlaubt";
-"Allowed. Quit and reopen Textline to start capturing." = "Erlaubt. Beenden Sie Textline und öffnen Sie es erneut, um zu erfassen.";
+"Allowed. Quit and reopen Shotline to start capturing." = "Erlaubt. Beenden Sie Shotline und öffnen Sie es erneut, um zu erfassen.";
 "Automatic" = "Automatisch";
 "Automatic detects the language for each capture." = "Automatisch erkennt die Sprache bei jeder Aufnahme.";
 "Automatic spelling correction" = "Automatische Rechtschreibprüfung";
@@ -62,9 +62,9 @@
 "Show result notification" = "Ergebnismitteilung anzeigen";
 "Skip This Version" = "Diese Version überspringen";
 "System Default" = "Systemstandard";
-"Textline Settings" = "Textline-Einstellungen";
-"Textline needs Screen Recording access to capture the region you select. Captured images stay in memory and are never saved to disk or sent anywhere.\n\nIf you prefer not to grant this permission, you can still use \"Read Text from Copied Image\" from the menu." = "Textline benötigt die Berechtigung „Bildschirmaufnahme“, um den ausgewählten Bereich zu erfassen. Bilder bleiben im Speicher und werden nie gespeichert oder gesendet.\n\nWenn Sie diese Berechtigung nicht erteilen möchten, können Sie weiterhin „Text aus kopiertem Bild lesen“ verwenden.";
-"Textline: capture text (%@)" = "Textline: Text erfassen (%@)";
+"Shotline Settings" = "Shotline-Einstellungen";
+"Shotline needs Screen Recording access to capture the region you select. Captured images stay in memory and are never saved to disk or sent anywhere.\n\nIf you prefer not to grant this permission, you can still use \"Read Text from Copied Image\" from the menu." = "Shotline benötigt die Berechtigung „Bildschirmaufnahme“, um den ausgewählten Bereich zu erfassen. Bilder bleiben im Speicher und werden nie gespeichert oder gesendet.\n\nWenn Sie diese Berechtigung nicht erteilen möchten, können Sie weiterhin „Text aus kopiertem Bild lesen“ verwenden.";
+"Shotline: capture text (%@)" = "Shotline: Text erfassen (%@)";
 "Version %@" = "Version %@";
 "Works in every app." = "Funktioniert in jeder App.";
 "You have the latest version (%@)." = "Sie haben die neueste Version (%@).";

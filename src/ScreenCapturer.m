@@ -1,7 +1,7 @@
 #import "ScreenCapturer.h"
 #import <ScreenCaptureKit/ScreenCaptureKit.h>
 
-@implementation TLCapturedScreen
+@implementation SLCapturedScreen
 
 - (void)setImage:(CGImageRef)image {
     if (_image == image) return;
@@ -74,7 +74,7 @@
 }
 
 + (void)captureAllScreensExcludingPID:(pid_t)pid
-                           completion:(void (^)(NSArray<TLCapturedScreen *> * _Nullable screens, NSError * _Nullable error))completion {
+                           completion:(void (^)(NSArray<SLCapturedScreen *> * _Nullable screens, NSError * _Nullable error))completion {
     [SCShareableContent getShareableContentExcludingDesktopWindows:NO
                                                onScreenWindowsOnly:YES
                                                  completionHandler:^(SCShareableContent * _Nullable content, NSError * _Nullable error) {
@@ -101,7 +101,7 @@
         }
 
         dispatch_group_t group = dispatch_group_create();
-        NSMutableArray<TLCapturedScreen *> *results = [NSMutableArray array];
+        NSMutableArray<SLCapturedScreen *> *results = [NSMutableArray array];
         __block NSError *firstError = nil;
         NSLock *lock = [[NSLock alloc] init];
 
@@ -125,7 +125,7 @@
                                           configuration:cfg
                                       completionHandler:^(CGImageRef _Nullable sampleBuffer, NSError * _Nullable capErr) {
                 if (sampleBuffer) {
-                    TLCapturedScreen *cs = [[TLCapturedScreen alloc] init];
+                    SLCapturedScreen *cs = [[SLCapturedScreen alloc] init];
                     cs.screen = nsScreen;
                     cs.displayID = display.displayID;
                     cs.image = sampleBuffer;

@@ -1,13 +1,13 @@
 #import "ResultHUD.h"
 #import "Localization.h"
 
-@interface TLHUDView : NSVisualEffectView
+@interface SLHUDView : NSVisualEffectView
 @property (nonatomic, copy) void (^onMouseEntered)(void);
 @property (nonatomic, copy) void (^onMouseExited)(void);
 @property (nonatomic, copy) void (^onClick)(void);
 @end
 
-@implementation TLHUDView {
+@implementation SLHUDView {
     NSTrackingArea *_tracking;
 }
 
@@ -35,19 +35,19 @@
 
 @end
 
-@interface TLHUDPanel : NSPanel
+@interface SLHUDPanel : NSPanel
 @end
 
-@implementation TLHUDPanel
+@implementation SLHUDPanel
 - (BOOL)canBecomeKeyWindow { return NO; }
 - (BOOL)canBecomeMainWindow { return NO; }
 @end
 
 @interface ResultHUD () <NSWindowDelegate> {
-    TLHUDPanel *_panel;
+    SLHUDPanel *_panel;
     NSTimer *_dismissTimer;
     BOOL _hovering;
-    TLResult *_currentResult;
+    SLResult *_currentResult;
     NSWindow *_editorWindow;
     NSTextView *_editorTextView;
 }
@@ -85,14 +85,14 @@
     return ([scheme isEqualToString:@"http"] || [scheme isEqualToString:@"https"]) && url.host.length > 0;
 }
 
-- (void)showResult:(TLResult *)result onScreen:(nullable NSScreen *)screen {
+- (void)showResult:(SLResult *)result onScreen:(nullable NSScreen *)screen {
     _currentResult = result;
     [_dismissTimer invalidate];
     _dismissTimer = nil;
     _hovering = NO;
 
     if (!_panel) {
-        _panel = [[TLHUDPanel alloc] initWithContentRect:NSMakeRect(0, 0, 320, 84)
+        _panel = [[SLHUDPanel alloc] initWithContentRect:NSMakeRect(0, 0, 320, 84)
                                                styleMask:NSWindowStyleMaskBorderless | NSWindowStyleMaskNonactivatingPanel
                                                  backing:NSBackingStoreBuffered
                                                    defer:NO];
@@ -104,7 +104,7 @@
         _panel.collectionBehavior = NSWindowCollectionBehaviorCanJoinAllSpaces | NSWindowCollectionBehaviorFullScreenAuxiliary;
     }
 
-    TLHUDView *bg = [[TLHUDView alloc] initWithFrame:NSMakeRect(0, 0, 320, 84)];
+    SLHUDView *bg = [[SLHUDView alloc] initWithFrame:NSMakeRect(0, 0, 320, 84)];
     __weak ResultHUD *weakSelf = self;
     bg.onMouseEntered = ^{
         ResultHUD *s = weakSelf;

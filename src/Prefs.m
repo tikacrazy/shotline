@@ -2,21 +2,21 @@
 #import "HotkeyManager.h"
 #import <Carbon/Carbon.h>
 
-NSString * const TextlineCheckForUpdatesKey    = @"TextlineCheckForUpdatesAutomatically";
-NSString * const TextlineShortcutKey           = @"TextlineShortcut";
-NSString * const TextlinePlaySoundKey          = @"TextlinePlaySound";
-NSString * const TextlineShowResultHUDKey      = @"TextlineShowResultHUD";
-NSString * const TextlinePreferredLanguageKey  = @"TextlinePreferredLanguage";
-NSString * const TextlineKeepLineBreaksKey     = @"TextlineKeepLineBreaks";
-NSString * const TextlineLanguageCorrectionKey = @"TextlineLanguageCorrection";
-NSString * const TextlinePrefsDidChangeNotification = @"TextlinePrefsDidChange";
+NSString * const ShotlineCheckForUpdatesKey    = @"ShotlineCheckForUpdatesAutomatically";
+NSString * const ShotlineShortcutKey           = @"ShotlineShortcut";
+NSString * const ShotlinePlaySoundKey          = @"ShotlinePlaySound";
+NSString * const ShotlineShowResultHUDKey      = @"ShotlineShowResultHUD";
+NSString * const ShotlinePreferredLanguageKey  = @"ShotlinePreferredLanguage";
+NSString * const ShotlineKeepLineBreaksKey     = @"ShotlineKeepLineBreaks";
+NSString * const ShotlineLanguageCorrectionKey = @"ShotlineLanguageCorrection";
+NSString * const ShotlinePrefsDidChangeNotification = @"ShotlinePrefsDidChange";
 
 static NSValue *Box(UInt32 key, NSEventModifierFlags mods) {
-    TextlineShortcut s = { key, mods };
-    return [NSValue valueWithBytes:&s objCType:@encode(TextlineShortcut)];
+    ShotlineShortcut s = { key, mods };
+    return [NSValue valueWithBytes:&s objCType:@encode(ShotlineShortcut)];
 }
 
-NSArray<NSValue *> *TextlineShortcuts(void) {
+NSArray<NSValue *> *ShotlineShortcuts(void) {
     // ⌃⌥T first: matches ⌃⌥V (Clipline) and ⌃⌥M (Menuline).
     return @[
         Box(kVK_ANSI_T, NSEventModifierFlagControl | NSEventModifierFlagOption),
@@ -27,15 +27,15 @@ NSArray<NSValue *> *TextlineShortcuts(void) {
     ];
 }
 
-TextlineShortcut TextlineCurrentShortcut(void) {
-    NSArray<NSValue *> *all = TextlineShortcuts();
-    NSInteger i = [[NSUserDefaults standardUserDefaults] integerForKey:TextlineShortcutKey];
+ShotlineShortcut ShotlineCurrentShortcut(void) {
+    NSArray<NSValue *> *all = ShotlineShortcuts();
+    NSInteger i = [[NSUserDefaults standardUserDefaults] integerForKey:ShotlineShortcutKey];
     if (i < 0 || i >= (NSInteger)all.count) i = 0;
-    TextlineShortcut s;
+    ShotlineShortcut s;
     [all[i] getValue:&s];
     return s;
 }
 
-NSString *TextlineShortcutText(TextlineShortcut s) {
+NSString *ShotlineShortcutText(ShotlineShortcut s) {
     return [HotkeyManager displayStringForKeyCode:s.keyCode modifiers:s.modifiers];
 }

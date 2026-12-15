@@ -1,11 +1,11 @@
-/* Textline — Español. */
+/* Shotline — Español. */
 
 "%@ %@ is available" = "%@ %@ está disponible";
 "%@ is up to date" = "%@ está actualizado";
-"About Textline" = "Acerca de Textline";
-"Allow Textline to record your screen?" = "¿Permitir que Textline grabe tu pantalla?";
+"About Shotline" = "Acerca de Shotline";
+"Allow Shotline to record your screen?" = "¿Permitir que Shotline grabe tu pantalla?";
 "Allowed" = "Permitido";
-"Allowed. Quit and reopen Textline to start capturing." = "Permitido. Sal y vuelve a abrir Textline para empezar a capturar.";
+"Allowed. Quit and reopen Shotline to start capturing." = "Permitido. Sal y vuelve a abrir Shotline para empezar a capturar.";
 "Automatic" = "Automático";
 "Automatic detects the language for each capture." = "Automático detecta el idioma en cada captura.";
 "Automatic spelling correction" = "Corrección ortográfica automática";
@@ -62,9 +62,9 @@
 "Show result notification" = "Mostrar notificación de resultado";
 "Skip This Version" = "Omitir esta versión";
 "System Default" = "Predeterminado del sistema";
-"Textline Settings" = "Ajustes de Textline";
-"Textline needs Screen Recording access to capture the region you select. Captured images stay in memory and are never saved to disk or sent anywhere.\n\nIf you prefer not to grant this permission, you can still use \"Read Text from Copied Image\" from the menu." = "Textline necesita acceso a Grabación de pantalla para capturar la región que selecciones. Las imágenes solo permanecen en memoria y nunca se guardan en disco ni se envían.\n\nSi prefieres no dar este permiso, puedes seguir usando \"Leer texto de imagen copiada\" en el menú.";
-"Textline: capture text (%@)" = "Textline: capturar texto (%@)";
+"Shotline Settings" = "Ajustes de Shotline";
+"Shotline needs Screen Recording access to capture the region you select. Captured images stay in memory and are never saved to disk or sent anywhere.\n\nIf you prefer not to grant this permission, you can still use \"Read Text from Copied Image\" from the menu." = "Shotline necesita acceso a Grabación de pantalla para capturar la región que selecciones. Las imágenes solo permanecen en memoria y nunca se guardan en disco ni se envían.\n\nSi prefieres no dar este permiso, puedes seguir usando \"Leer texto de imagen copiada\" en el menú.";
+"Shotline: capture text (%@)" = "Shotline: capturar texto (%@)";
 "Version %@" = "Versión %@";
 "Works in every app." = "Funciona en todas las apps.";
 "You have the latest version (%@)." = "Tienes la última versión (%@).";
