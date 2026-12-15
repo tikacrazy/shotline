@@ -1,4 +1,5 @@
-// Draws the 1024x1024 Shotline icon: a viewfinder frame around lines of text on a violet-indigo gradient.
+// Draws the 1024x1024 Shotline icon: a screenshot viewfinder frame with an annotation arrow inside,
+// on the violet-indigo gradient (139,92,246 -> 67,56,202).
 // Build and run: clang -fobjc-arc -framework Cocoa scripts/render_icon.m -o /tmp/render_icon && /tmp/render_icon docs/icon.png
 // Then: scripts/make_icns.sh docs/icon.png
 #import <Cocoa/Cocoa.h>
@@ -15,7 +16,7 @@ int main(int argc, const char *argv[]) {
         [NSGraphicsContext saveGraphicsState];
         [NSGraphicsContext setCurrentContext:[NSGraphicsContext graphicsContextWithBitmapImageRep:rep]];
 
-        // Rounded-square background (macOS app icon squircle proportions)
+        // Rounded-square background
         NSBezierPath *body = [NSBezierPath bezierPathWithRoundedRect:NSMakeRect(100, 100, 824, 824) xRadius:185 yRadius:185];
         NSShadow *sh = [NSShadow new];
         sh.shadowColor = [NSColor colorWithWhite:0 alpha:0.35];
@@ -35,14 +36,13 @@ int main(int argc, const char *argv[]) {
         [NSGraphicsContext saveGraphicsState];
         [body addClip];
 
-        // Subtle inner card / captured region highlight
+        // Subtle captured region highlight
         NSRect region = NSMakeRect(240, 240, 544, 544);
         [C(255, 255, 255, 0.10) setFill];
         [[NSBezierPath bezierPathWithRoundedRect:region xRadius:44 yRadius:44] fill];
 
-        // Viewfinder corner brackets
         NSShadow *fgShadow = [NSShadow new];
-        fgShadow.shadowColor = [NSColor colorWithWhite:0 alpha:0.22];
+        fgShadow.shadowColor = [NSColor colorWithWhite:0 alpha:0.25];
         fgShadow.shadowBlurRadius = 14;
         fgShadow.shadowOffset = NSMakeSize(0, -6);
 
@@ -51,7 +51,7 @@ int main(int argc, const char *argv[]) {
         [C(255, 255, 255, 0.96) setStroke];
 
         CGFloat left = 240, right = 784, bottom = 240, top = 784;
-        CGFloat arm = 108;
+        CGFloat arm = 112;
         CGFloat r = 44;
 
         NSBezierPath *corners = [NSBezierPath bezierPath];
@@ -85,18 +85,40 @@ int main(int argc, const char *argv[]) {
 
         [corners stroke];
 
-        // Lines of recognized text inside the viewfinder
-        CGFloat lineX = 332;
-        CGFloat lineH = 44;
-        CGFloat lineWidths[] = {360, 310, 340, 220};
-        CGFloat lineYs[] = {610, 514, 418, 322};
-        for (int i = 0; i < 4; i++) {
-            NSColor *col = (i == 0) ? C(255, 255, 255, 0.98) : C(255, 255, 255, 0.78);
-            [col setFill];
-            [[NSBezierPath bezierPathWithRoundedRect:NSMakeRect(lineX, lineYs[i], lineWidths[i], lineH) xRadius:22 yRadius:22] fill];
-        }
-        [NSGraphicsContext restoreGraphicsState];
+        // Small annotation rectangle + diagonal arrow inside the viewfinder
+        [C(255, 255, 255, 0.45) setStroke];
+        NSBezierPath *miniRect = [NSBezierPath bezierPathWithRoundedRect:NSMakeRect(340, 340, 200, 140) xRadius:18 yRadius:18];
+        miniRect.lineWidth = 22;
+        [miniRect stroke];
 
+        // Bold annotation arrow pointing from bottom-left toward top-right
+        NSPoint start = NSMakePoint(390, 390);
+        NSPoint end = NSMakePoint(668, 668);
+        CGFloat dx = end.x - start.x;
+        CGFloat dy = end.y - start.y;
+        CGFloat len = hypot(dx, dy);
+        CGFloat ux = dx / len, uy = dy / len;
+        CGFloat headLen = 115, headW = 92;
+        NSPoint base = NSMakePoint(end.x - ux * headLen, end.y - uy * headLen);
+        NSPoint shaftEnd = NSMakePoint(end.x - ux * (headLen * 0.65), end.y - uy * (headLen * 0.65));
+
+        [C(255, 255, 255, 0.98) setStroke];
+        [C(255, 255, 255, 0.98) setFill];
+        NSBezierPath *shaft = [NSBezierPath bezierPath];
+        shaft.lineWidth = 36;
+        shaft.lineCapStyle = NSLineCapStyleRound;
+        [shaft moveToPoint:start];
+        [shaft lineToPoint:shaftEnd];
+        [shaft stroke];
+
+        NSBezierPath *head = [NSBezierPath bezierPath];
+        [head moveToPoint:end];
+        [head lineToPoint:NSMakePoint(base.x - uy * (headW * 0.5), base.y + ux * (headW * 0.5))];
+        [head lineToPoint:NSMakePoint(base.x + uy * (headW * 0.5), base.y - ux * (headW * 0.5))];
+        [head closePath];
+        [head fill];
+
+        [NSGraphicsContext restoreGraphicsState];
         [NSGraphicsContext restoreGraphicsState];
         [NSGraphicsContext restoreGraphicsState];
         NSData *png = [rep representationUsingType:NSBitmapImageFileTypePNG properties:@{}];
