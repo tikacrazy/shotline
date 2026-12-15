@@ -82,9 +82,9 @@
         outer.lineWidth = 1.0;
         [outer stroke];
 
-        [(isHoverHighlight ? [NSColor systemPurpleColor] : [NSColor whiteColor]) setStroke];
+        [(isHoverHighlight ? [NSColor colorWithSRGBRed:0.23 green:0.51 blue:0.96 alpha:0.95] : [NSColor whiteColor]) setStroke];
         NSBezierPath *border = [NSBezierPath bezierPathWithRect:NSInsetRect(sel, 0.5, 0.5)];
-        border.lineWidth = isHoverHighlight ? 2.5 : 1.5;
+        border.lineWidth = isHoverHighlight ? 2.0 : 1.5;
         [border stroke];
 
         CGFloat scale = (bounds.size.width > 0 && self.captured.image)
