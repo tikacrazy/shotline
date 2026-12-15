@@ -6,11 +6,14 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-15
+
 ### Fixed
 - Settings: when the window is scrolled, rows no longer slide under the close and minimize buttons, and the window opens at the top.
 
 ### Changed
 - The Settings window shows only the close button; minimize and zoom did nothing useful there.
+- The README and website describe Shotline in its own words.
 
 ## [1.1.0] - 2026-12-15
 
