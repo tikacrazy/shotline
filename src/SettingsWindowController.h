@@ -6,6 +6,7 @@
 + (instancetype)sharedController;
 
 @property (nonatomic, copy) void (^onCheckForUpdates)(void);
+@property (nonatomic, assign) BOOL needsRelaunchForPermission;
 
 - (void)refresh;
 @end

@@ -3,6 +3,7 @@
 #import "Localization.h"
 #import "Prefs.h"
 #import "ResultHUD.h"
+#import "ScreenCapturer.h"
 #import "SettingsWindowController.h"
 #import "TextRecognizer.h"
 #import "UpdateChecker.h"
@@ -150,6 +151,32 @@ static NSString * const kDidSetupLoginKey = @"TextlineDidSetupLoginItem";
 
 #pragma mark - Actions
 
+- (void)explainScreenRecordingPermission {
+    [NSApp activateIgnoringOtherApps:YES];
+    NSAlert *a = [[NSAlert alloc] init];
+    a.messageText = L(@"Allow Textline to record your screen?");
+    a.informativeText = L(@"Textline needs Screen Recording access to capture the region you select. Captured images stay in memory and are never saved to disk or sent anywhere.\n\nIf you prefer not to grant this permission, you can still use \"Read Text from Copied Image\" from the menu.");
+    [a addButtonWithTitle:L(@"Open Settings")];
+    [a addButtonWithTitle:L(@"Read from Copied Image")];
+    [a addButtonWithTitle:L(@"Not Now")];
+
+    NSModalResponse r = [a runModal];
+    if (r == NSAlertFirstButtonReturn) {
+        [ScreenCapturer requestPermission];
+        [ScreenCapturer openScreenRecordingSettings];
+    } else if (r == NSAlertSecondButtonReturn) {
+        [self onReadFromClipboard:nil];
+    }
+}
+
+- (void)onCaptureText:(id)sender {
+    if (![ScreenCapturer hasPermission]) {
+        [self explainScreenRecordingPermission];
+        return;
+    }
+    // Screen capture + overlay is wired in M3.
+}
+
 - (void)onReadFromClipboard:(id)sender {
     CGImageRef cg = [self cgImageFromPasteboard];
     if (!cg) {
@@ -189,6 +216,16 @@ static NSString * const kDidSetupLoginKey = @"TextlineDidSetupLoginItem";
 
 - (void)menuNeedsUpdate:(NSMenu *)menu {
     [menu removeAllItems];
+
+    TextlineShortcut s = TextlineCurrentShortcut();
+    NSMenuItem *capture = [[NSMenuItem alloc] initWithTitle:L(@"Capture Text")
+                                                     action:@selector(onCaptureText:)
+                                              keyEquivalent:@""];
+    capture.target = self;
+    capture.toolTip = TextlineShortcutText(s);
+    NSString *key = [[HotkeyManager displayStringForKeyCode:s.keyCode modifiers:0] lowercaseString];
+    if (key.length == 1) { capture.keyEquivalent = key; capture.keyEquivalentModifierMask = s.modifiers; }
+    [menu addItem:capture];
 
     NSMenuItem *fromClip = [[NSMenuItem alloc] initWithTitle:L(@"Read Text from Copied Image")
                                                       action:@selector(onReadFromClipboard:)
