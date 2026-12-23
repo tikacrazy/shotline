@@ -25,7 +25,6 @@
     NSSwitch *_askWhereToSave;
     NSSwitch *_copyWhenSaving;
 
-    NSSwitch *_playSound;
     NSSwitch *_showHUD;
 
     NSPopUpButton *_preferredLanguage;
@@ -122,7 +121,6 @@
     _copyWhenSaving = [SettingsKit switchWithTarget:self action:@selector(toggleCopyWhenSaving:)];
 
     // Capture
-    _playSound = [SettingsKit switchWithTarget:self action:@selector(togglePlaySound:)];
     _showHUD = [SettingsKit switchWithTarget:self action:@selector(toggleShowHUD:)];
 
     // Recognition
@@ -177,7 +175,6 @@
 
         [SettingsKit sectionTitle:L(@"Capture") symbol:@"camera.viewfinder" color:[NSColor systemIndigoColor]],
         [SettingsKit cardWithRows:@[
-            [SettingsKit rowWithTitle:L(@"Play sound on capture") subtitle:nil control:_playSound],
             [SettingsKit rowWithTitle:L(@"Show result notification") subtitle:L(@"Displays a small preview at the top right.") control:_showHUD],
         ]],
 
@@ -258,7 +255,6 @@
     _askWhereToSave.state = [ud boolForKey:ShotlineAskWhereToSaveKey] ? NSControlStateValueOn : NSControlStateValueOff;
     _copyWhenSaving.state = [ud boolForKey:ShotlineCopyWhenSavingKey] ? NSControlStateValueOn : NSControlStateValueOff;
 
-    _playSound.state = [ud boolForKey:ShotlinePlaySoundKey] ? NSControlStateValueOn : NSControlStateValueOff;
     _showHUD.state = [ud boolForKey:ShotlineShowResultHUDKey] ? NSControlStateValueOn : NSControlStateValueOff;
 
     NSString *prefLang = [ud stringForKey:ShotlinePreferredLanguageKey] ?: @"auto";
@@ -340,11 +336,6 @@
 
 - (void)toggleCopyWhenSaving:(NSSwitch *)sender {
     [[NSUserDefaults standardUserDefaults] setBool:(sender.state == NSControlStateValueOn) forKey:ShotlineCopyWhenSavingKey];
-    [self changed];
-}
-
-- (void)togglePlaySound:(NSSwitch *)sender {
-    [[NSUserDefaults standardUserDefaults] setBool:(sender.state == NSControlStateValueOn) forKey:ShotlinePlaySoundKey];
     [self changed];
 }
 

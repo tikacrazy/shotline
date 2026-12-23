@@ -32,14 +32,6 @@ static NSString * const kDidSetupLoginKey = @"ShotlineDidSetupLoginItem";
 }
 @end
 
-/// Starting playback can block for a while (Bluetooth speakers have to wake up), so never do it on the main thread.
-static void PlayCaptureSound(void) {
-    static dispatch_queue_t queue;
-    static dispatch_once_t once;
-    dispatch_once(&once, ^{ queue = dispatch_queue_create("io.github.tikacrazy.shotline.sound", DISPATCH_QUEUE_SERIAL); });
-    dispatch_async(queue, ^{ [[NSSound soundNamed:@"Tink"] play]; });
-}
-
 @implementation AppDelegate
 
 - (void)applicationDidFinishLaunching:(NSNotification *)note {
@@ -54,7 +46,6 @@ static void PlayCaptureSound(void) {
         // ⇧⌘2 and ⌥⌘T: ⌃⌥S and ⌃⌥T (the first choices in the lists) are Taskline's shortcuts.
         ShotlineCaptureShortcutKey: @2,
         ShotlineShortcutKey: @2,
-        ShotlinePlaySoundKey: @YES,
         ShotlineShowResultHUDKey: @YES,
         ShotlinePreferredLanguageKey: @"auto",
         ShotlineKeepLineBreaksKey: @YES,
@@ -157,10 +148,6 @@ static void PlayCaptureSound(void) {
         // Intentionally do not set org.nspasteboard.ConcealedType so Clipline records it.
         [pb setString:toCopy forType:NSPasteboardTypeString];
         _lastResultText = toCopy;
-
-        if ([[NSUserDefaults standardUserDefaults] boolForKey:ShotlinePlaySoundKey]) {
-            PlayCaptureSound();
-        }
     }
 
     if ([[NSUserDefaults standardUserDefaults] boolForKey:ShotlineShowResultHUDKey]) {
@@ -282,9 +269,6 @@ static void PlayCaptureSound(void) {
     if ([ud boolForKey:ShotlineCopyWhenSavingKey]) {
         [ImageExporter copyImageToPasteboard:image scale:scale];
     }
-    if ([ud boolForKey:ShotlinePlaySoundKey]) {
-        PlayCaptureSound();
-    }
     if ([ud boolForKey:ShotlineShowResultHUDKey]) {
         [[ResultHUD shared] showSavedFileURL:targetURL onScreen:screen];
     }
@@ -326,9 +310,6 @@ static void PlayCaptureSound(void) {
                 case SLOverlayActionCopyImage:
                     if (outcome.image) {
                         [ImageExporter copyImageToPasteboard:outcome.image scale:outcome.scale];
-                        if ([[NSUserDefaults standardUserDefaults] boolForKey:ShotlinePlaySoundKey]) {
-                            PlayCaptureSound();
-                        }
                     }
                     break;
                 case SLOverlayActionSaveImage:

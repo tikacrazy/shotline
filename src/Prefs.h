@@ -3,7 +3,6 @@
 extern NSString * const ShotlineCheckForUpdatesKey;   // BOOL
 extern NSString * const ShotlineCaptureShortcutKey;   // index into ShotlineCaptureShortcuts()
 extern NSString * const ShotlineShortcutKey;          // index into ShotlineShortcuts() (text OCR)
-extern NSString * const ShotlinePlaySoundKey;         // BOOL
 extern NSString * const ShotlineShowResultHUDKey;     // BOOL
 extern NSString * const ShotlinePreferredLanguageKey; // NSString: @"auto" or BCP-47 code
 extern NSString * const ShotlineKeepLineBreaksKey;    // BOOL

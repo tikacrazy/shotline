@@ -10,8 +10,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - **Blur** tool (`U`): drag over anything to blur it. The three size dots set how strong the blur is. Like Pixelate, it throws the detail away, so the text can't be sharpened back.
 
 ### Fixed
-- Copying is instant: the overlay no longer freezes while the image is compressed and the sound starts, which was most noticeable with big areas and Bluetooth speakers.
+- Copying is instant: the overlay no longer freezes while the image is compressed and a sound starts, which was most noticeable with big areas and Bluetooth speakers.
 - Settings → How to Use no longer lists the old ⌃⌥S and ⌃⌥T shortcuts. The current ones are under Shortcuts.
+
+### Removed
+- The "Tink" sound after a capture, and its switch in Settings.
 
 ## [1.1.2] - 2026-12-15
 

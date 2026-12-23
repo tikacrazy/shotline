@@ -5,7 +5,6 @@
 NSString * const ShotlineCheckForUpdatesKey    = @"ShotlineCheckForUpdatesAutomatically";
 NSString * const ShotlineCaptureShortcutKey    = @"ShotlineCaptureShortcut";
 NSString * const ShotlineShortcutKey           = @"ShotlineShortcut";
-NSString * const ShotlinePlaySoundKey          = @"ShotlinePlaySound";
 NSString * const ShotlineShowResultHUDKey      = @"ShotlineShowResultHUD";
 NSString * const ShotlinePreferredLanguageKey  = @"ShotlinePreferredLanguage";
 NSString * const ShotlineKeepLineBreaksKey     = @"ShotlineKeepLineBreaks";
