@@ -19,9 +19,7 @@
 "Capture Screenshot" = "截图";
 "Capture Text" = "屏幕取词";
 "Capture screenshot" = "截图快捷键";
-"Capture screenshot (region or click window)" = "截图（框选区域或点击窗口）";
 "Capture text" = "取词快捷键";
-"Capture text directly" = "直接屏幕取词";
 "Capture the last text region again" = "再次识别上次取词区域";
 "Captured Text" = "识别结果";
 "Check Now" = "立即检查";
@@ -64,6 +62,7 @@
 "Permissions" = "权限";
 "Pin" = "贴图";
 "Pixelate" = "马赛克";
+"Blur" = "模糊";
 "Play sound on capture" = "截图时播放提示音";
 "Preferred language" = "优先语言";
 "Privacy" = "隐私";

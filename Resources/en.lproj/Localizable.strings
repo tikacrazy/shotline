@@ -19,9 +19,7 @@
 "Capture Screenshot" = "Capture Screenshot";
 "Capture Text" = "Capture Text";
 "Capture screenshot" = "Capture screenshot";
-"Capture screenshot (region or click window)" = "Capture screenshot (region or click window)";
 "Capture text" = "Capture text";
-"Capture text directly" = "Capture text directly";
 "Capture the last text region again" = "Capture the last text region again";
 "Captured Text" = "Captured Text";
 "Check Now" = "Check Now";
@@ -64,6 +62,7 @@
 "Permissions" = "Permissions";
 "Pin" = "Pin";
 "Pixelate" = "Pixelate";
+"Blur" = "Blur";
 "Play sound on capture" = "Play sound on capture";
 "Preferred language" = "Preferred language";
 "Privacy" = "Privacy";

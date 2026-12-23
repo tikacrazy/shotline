@@ -175,6 +175,12 @@
     return sizes[(NSUInteger)MAX(0, MIN((NSInteger)sizes.count - 1, _widthIndex))].doubleValue;
 }
 
+/// The three size dots set how strong the blur is.
+- (CGFloat)currentBlurPointSize {
+    const CGFloat sizes[] = {12.0, 18.0, 26.0};
+    return sizes[MAX(0, MIN(2, _widthIndex))];
+}
+
 - (NSButton *)iconButton:(NSString *)symbol tooltip:(NSString *)tooltip tag:(NSInteger)tag action:(SEL)action {
     NSButton *b = [NSButton buttonWithImage:[NSImage imageWithSystemSymbolName:symbol accessibilityDescription:tooltip]
                                      target:self
@@ -214,6 +220,7 @@
         @[@"line.diagonal",         [NSString stringWithFormat:@"%@ (L)", L(@"Line")]],
         @[@"rectangle",             [NSString stringWithFormat:@"%@ (R)", L(@"Rectangle")]],
         @[@"checkerboard.rectangle",[NSString stringWithFormat:@"%@ (B)", L(@"Pixelate")]],
+        @[@"drop.halffull",         [NSString stringWithFormat:@"%@ (U)", L(@"Blur")]],
         @[@"pencil.tip",            [NSString stringWithFormat:@"%@ (P)", L(@"Pen")]],
         @[@"highlighter",           [NSString stringWithFormat:@"%@ (M)", L(@"Highlighter")]],
         @[@"textformat",            [NSString stringWithFormat:@"%@ (T)", L(@"Text Tool")]],
@@ -221,10 +228,18 @@
     ];
     for (NSInteger i = 0; i < (NSInteger)tools.count; i += 2) {
         NSButton *b1 = [self iconButton:tools[i][0] tooltip:tools[i][1] tag:i action:@selector(pickTool:)];
-        NSButton *b2 = [self iconButton:tools[i + 1][0] tooltip:tools[i + 1][1] tag:i + 1 action:@selector(pickTool:)];
         [_toolButtons addObject:b1];
-        [_toolButtons addObject:b2];
-        [stack addArrangedSubview:[self twoColumnRowWithLeft:b1 right:b2 spacing:4]];
+        NSView *right;
+        if (i + 1 < (NSInteger)tools.count) {
+            NSButton *b2 = [self iconButton:tools[i + 1][0] tooltip:tools[i + 1][1] tag:i + 1 action:@selector(pickTool:)];
+            [_toolButtons addObject:b2];
+            right = b2;
+        } else { // odd number of tools: keep the last one in the left column
+            right = [[NSView alloc] init];
+            [right.widthAnchor constraintEqualToConstant:28].active = YES;
+            [right.heightAnchor constraintEqualToConstant:28].active = YES;
+        }
+        [stack addArrangedSubview:[self twoColumnRowWithLeft:b1 right:right spacing:4]];
     }
 
     NSBox *sep1 = [[NSBox alloc] init];

@@ -19,9 +19,7 @@
 "Capture Screenshot" = "Bildschirmfoto aufnehmen";
 "Capture Text" = "Text erfassen";
 "Capture screenshot" = "Bildschirmfoto aufnehmen";
-"Capture screenshot (region or click window)" = "Bildschirmfoto (Bereich oder Fenster anklicken)";
 "Capture text" = "Text erfassen";
-"Capture text directly" = "Text direkt erfassen";
 "Capture the last text region again" = "Letzten Textbereich erneut erfassen";
 "Captured Text" = "Erfasster Text";
 "Check Now" = "Jetzt prüfen";
@@ -64,6 +62,7 @@
 "Permissions" = "Berechtigungen";
 "Pin" = "Anheften";
 "Pixelate" = "Verpixeln";
+"Blur" = "Weichzeichnen";
 "Play sound on capture" = "Ton bei Aufnahme abspielen";
 "Preferred language" = "Bevorzugte Sprache";
 "Privacy" = "Datenschutz";

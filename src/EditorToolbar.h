@@ -7,6 +7,7 @@ typedef NS_ENUM(NSInteger, SLDrawTool) {
     SLDrawToolLine,
     SLDrawToolRect,
     SLDrawToolPixelate,
+    SLDrawToolBlur,
     SLDrawToolFreehand,
     SLDrawToolHighlight,
     SLDrawToolText,
@@ -43,6 +44,7 @@ typedef NS_ENUM(NSInteger, SLDrawTool) {
 - (NSColor *)currentColor;
 - (CGFloat)currentPointWidth;
 - (CGFloat)currentFontPointSize;
+- (CGFloat)currentBlurPointSize;
 
 - (void)setUndoEnabled:(BOOL)undoEnabled redoEnabled:(BOOL)redoEnabled;
 - (void)positionRelativeToSelection:(NSRect)selectionRect inBounds:(NSRect)bounds;

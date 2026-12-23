@@ -371,6 +371,88 @@ int main(int argc, const char *argv[]) {
             }
         }
 
+        // 12b. Blur must hide text, be smooth, and leave everything outside its rect alone
+        {
+            CGImageRef secretImg = RenderTextImage(@"SECRET 4242 4242", [NSFont systemFontOfSize:28],
+                                                   [NSColor blackColor], [NSColor whiteColor], CGSizeMake(440, 120));
+            SLAnnotationDocument *doc = [[SLAnnotationDocument alloc] initWithSourceImage:secretImg];
+            CGImageRelease(secretImg);
+            CGImageRef before = [doc renderedImage];
+
+            SLBlurAnnotation *blur = [[SLBlurAnnotation alloc] init];
+            blur.rect = CGRectMake(0, 0, 440, 120);
+            blur.blockSize = 12.0; // the weakest setting on a non-Retina display
+            [doc addAnnotation:blur];
+            CGImageRef blurred = [doc renderedImage];
+            SLResult *ocr = RunOCR(blurred, nil);
+            NSLog(@"[Blurred OCR] -> \"%@\"", ocr.text);
+            if ([ocr.text containsString:@"42"] || [ocr.text.uppercaseString containsString:@"SECRET"]) {
+                NSLog(@"FAIL: blurred text was still readable!");
+                failures++;
+            }
+            NSBitmapImageRep *rep = [[NSBitmapImageRep alloc] initWithCGImage:blurred];
+            double maxStep = 0, minAlpha = 1;
+            for (NSInteger x = 0; x < 440; x++) {
+                NSColor *c = [rep colorAtX:x y:60];
+                minAlpha = MIN(minAlpha, c.alphaComponent);
+                if (x > 0) maxStep = MAX(maxStep, fabs(c.redComponent - [rep colorAtX:x - 1 y:60].redComponent));
+            }
+            if (maxStep > 0.08 || minAlpha < 0.99) {
+                NSLog(@"FAIL: blur not smooth or not opaque (step=%f alpha=%f)", maxStep, minAlpha);
+                failures++;
+            }
+            CGImageRelease(blurred);
+
+            // Move it (also checks that the cached result is refreshed), then compare the pixels outside
+            blur.rect = CGRectMake(100, 30, 101, 47);
+            blurred = [doc renderedImage];
+            NSBitmapImageRep *a = [[NSBitmapImageRep alloc] initWithCGImage:before];
+            NSBitmapImageRep *b = [[NSBitmapImageRep alloc] initWithCGImage:blurred];
+            NSInteger changedOutside = 0, changedInside = 0;
+            for (NSInteger y = 0; y < 120; y++) {
+                for (NSInteger x = 0; x < 440; x++) {
+                    NSUInteger pa[5] = {0}, pb[5] = {0};
+                    [a getPixel:pa atX:x y:y];
+                    [b getPixel:pb atX:x y:y];
+                    if (memcmp(pa, pb, sizeof(pa)) == 0) continue;
+                    BOOL inside = x >= 100 && x < 201 && (119 - y) >= 30 && (119 - y) < 77;
+                    if (inside) changedInside++; else changedOutside++;
+                }
+            }
+            if (changedOutside != 0 || changedInside == 0) {
+                NSLog(@"FAIL: blur changed %ld px outside, %ld inside", (long)changedOutside, (long)changedInside);
+                failures++;
+            }
+            CGImageRelease(blurred);
+            CGImageRelease(before);
+        }
+
+        // 12c. Copying returns right away, and the pasteboard still delivers both formats
+        {
+            CGColorSpaceRef cs = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+            CGContextRef c = CGBitmapContextCreate(NULL, 3840, 2160, 8, 3840 * 4, cs, kCGImageAlphaPremultipliedLast | kCGBitmapByteOrder32Big);
+            CGColorSpaceRelease(cs);
+            arc4random_buf(CGBitmapContextGetData(c), 3840 * 700 * 4); // noise is slow to compress
+            CGContextSetRGBFillColor(c, 0.2, 0.4, 0.8, 1);
+            CGContextFillRect(c, CGRectMake(0, 0, 3840, 1000));
+            CGImageRef big = CGBitmapContextCreateImage(c);
+            CGContextRelease(c);
+            NSPasteboard *pb = [NSPasteboard pasteboardWithUniqueName];
+            CFAbsoluteTime t = CFAbsoluteTimeGetCurrent();
+            [ImageExporter copyImage:big scale:2 toPasteboard:pb];
+            double copyMs = (CFAbsoluteTimeGetCurrent() - t) * 1000;
+            NSBitmapImageRep *png = [NSBitmapImageRep imageRepWithData:[pb dataForType:NSPasteboardTypePNG] ?: [NSData data]];
+            double readyMs = (CFAbsoluteTimeGetCurrent() - t) * 1000;
+            NSBitmapImageRep *tiff = [NSBitmapImageRep imageRepWithData:[pb dataForType:NSPasteboardTypeTIFF] ?: [NSData data]];
+            NSLog(@"[Copy 4K] returned after %.1f ms, PNG ready after %.0f ms", copyMs, readyMs);
+            if (copyMs > 30 || png.pixelsWide != 3840 || png.size.width != 1920 || tiff.pixelsWide != 3840 || tiff.size.width != 1920) {
+                NSLog(@"FAIL: copy (%.1f ms, png %ld/%.0f, tiff %ld/%.0f)", copyMs, (long)png.pixelsWide, png.size.width, (long)tiff.pixelsWide, tiff.size.width);
+                failures++;
+            }
+            [pb releaseGlobally];
+            CGImageRelease(big);
+        }
+
         // 13. Freehand pen test (800x600 scale-2 image)
         {
             CGImageRef bg = RenderTextImage(@"", [NSFont systemFontOfSize:12], [NSColor blackColor], [NSColor whiteColor], CGSizeMake(800, 600));

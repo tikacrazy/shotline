@@ -451,10 +451,11 @@ typedef NS_ENUM(NSInteger, SLDragHandle) {
     }
 
     CGRect r = CGRectStandardize(CGRectMake(a.x, a.y, b.x - a.x, b.y - a.y));
-    if (tool == SLDrawToolPixelate) {
-        SLPixelateAnnotation *pix = [[SLPixelateAnnotation alloc] init];
+    if (tool == SLDrawToolPixelate || tool == SLDrawToolBlur) {
+        BOOL blur = (tool == SLDrawToolBlur);
+        SLPixelateAnnotation *pix = blur ? [[SLBlurAnnotation alloc] init] : [[SLPixelateAnnotation alloc] init];
         pix.rect = r;
-        pix.blockSize = 12.0 * scale;
+        pix.blockSize = (blur ? [_drawToolbar currentBlurPointSize] : 12.0) * scale;
         return pix;
     }
 
@@ -675,6 +676,7 @@ typedef NS_ENUM(NSInteger, SLDragHandle) {
         if ([chars isEqualToString:@"l"]) { _drawToolbar.selectedTool = SLDrawToolLine; return; }
         if ([chars isEqualToString:@"r"]) { _drawToolbar.selectedTool = SLDrawToolRect; return; }
         if ([chars isEqualToString:@"b"]) { _drawToolbar.selectedTool = SLDrawToolPixelate; return; }
+        if ([chars isEqualToString:@"u"]) { _drawToolbar.selectedTool = SLDrawToolBlur; return; }
         if ([chars isEqualToString:@"p"]) { _drawToolbar.selectedTool = SLDrawToolFreehand; return; }
         if ([chars isEqualToString:@"m"]) { _drawToolbar.selectedTool = SLDrawToolHighlight; return; }
         if ([chars isEqualToString:@"t"]) { _drawToolbar.selectedTool = SLDrawToolText; return; }

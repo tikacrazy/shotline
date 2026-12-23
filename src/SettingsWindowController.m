@@ -202,11 +202,10 @@
 
         [SettingsKit sectionTitle:L(@"How to Use") symbol:@"keyboard" color:[NSColor systemPinkColor]],
         [SettingsKit cardWithRows:@[
-            [SettingsKit rowWithTitle:L(@"Capture screenshot (region or click window)") subtitle:nil control:[SettingsKit keycaps:@[@"⌃", @"⌥", @"S"]]],
-            [SettingsKit rowWithTitle:L(@"Capture text directly") subtitle:nil control:[SettingsKit keycaps:@[@"⌃", @"⌥", @"T"]]],
             [SettingsKit rowWithTitle:L(@"Capture the last text region again") subtitle:nil control:[SettingsKit keycaps:@[@"⌃", @"⌥", @"⇧", @"T"]]],
             [SettingsKit rowWithTitle:L(@"Select the entire screen") subtitle:nil control:[SettingsKit keycaps:@[@"⌘", @"A"]]],
             [SettingsKit rowWithTitle:L(@"Drawing tools: Arrow, Line, Rectangle, Pixelate") subtitle:nil control:[SettingsKit keycaps:@[@"A", @"L", @"R", @"B"]]],
+            [SettingsKit rowWithTitle:L(@"Blur") subtitle:nil control:[SettingsKit keycaps:@[@"U"]]],
             [SettingsKit rowWithTitle:L(@"More tools: Pen, Highlighter, Text, Step Number") subtitle:nil control:[SettingsKit keycaps:@[@"P", @"M", @"T", @"N"]]],
             [SettingsKit rowWithTitle:L(@"Undo / Redo") subtitle:nil control:[SettingsKit keycaps:@[@"⌘", @"Z"]]],
             [SettingsKit rowWithTitle:L(@"Cancel") subtitle:nil control:[SettingsKit keycaps:@[@"Esc"]]],

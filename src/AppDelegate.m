@@ -32,6 +32,14 @@ static NSString * const kDidSetupLoginKey = @"ShotlineDidSetupLoginItem";
 }
 @end
 
+/// Starting playback can block for a while (Bluetooth speakers have to wake up), so never do it on the main thread.
+static void PlayCaptureSound(void) {
+    static dispatch_queue_t queue;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ queue = dispatch_queue_create("io.github.tikacrazy.shotline.sound", DISPATCH_QUEUE_SERIAL); });
+    dispatch_async(queue, ^{ [[NSSound soundNamed:@"Tink"] play]; });
+}
+
 @implementation AppDelegate
 
 - (void)applicationDidFinishLaunching:(NSNotification *)note {
@@ -151,7 +159,7 @@ static NSString * const kDidSetupLoginKey = @"ShotlineDidSetupLoginItem";
         _lastResultText = toCopy;
 
         if ([[NSUserDefaults standardUserDefaults] boolForKey:ShotlinePlaySoundKey]) {
-            [[NSSound soundNamed:@"Tink"] play];
+            PlayCaptureSound();
         }
     }
 
@@ -275,7 +283,7 @@ static NSString * const kDidSetupLoginKey = @"ShotlineDidSetupLoginItem";
         [ImageExporter copyImageToPasteboard:image scale:scale];
     }
     if ([ud boolForKey:ShotlinePlaySoundKey]) {
-        [[NSSound soundNamed:@"Tink"] play];
+        PlayCaptureSound();
     }
     if ([ud boolForKey:ShotlineShowResultHUDKey]) {
         [[ResultHUD shared] showSavedFileURL:targetURL onScreen:screen];
@@ -319,7 +327,7 @@ static NSString * const kDidSetupLoginKey = @"ShotlineDidSetupLoginItem";
                     if (outcome.image) {
                         [ImageExporter copyImageToPasteboard:outcome.image scale:outcome.scale];
                         if ([[NSUserDefaults standardUserDefaults] boolForKey:ShotlinePlaySoundKey]) {
-                            [[NSSound soundNamed:@"Tink"] play];
+                            PlayCaptureSound();
                         }
                     }
                     break;

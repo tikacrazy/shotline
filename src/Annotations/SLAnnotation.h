@@ -31,6 +31,11 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, assign) CGFloat blockSize; // in image pixels (e.g. 12 * scale)
 @end
 
+/// Smooth blur. It keeps only one averaged color per block, like Pixelate, and draws those
+/// colors as a soft gradient, so unlike a plain Gaussian blur it can't be sharpened back.
+@interface SLBlurAnnotation : SLPixelateAnnotation
+@end
+
 @interface SLFreehandAnnotation : SLAnnotation
 @property (nonatomic, readonly) NSArray<NSValue *> *points; // NSValue-wrapped CGPoint
 - (void)addPoint:(CGPoint)point minDistance:(CGFloat)minDistance;

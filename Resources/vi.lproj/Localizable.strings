@@ -19,9 +19,7 @@
 "Capture Screenshot" = "Chụp màn hình";
 "Capture Text" = "Chụp chữ";
 "Capture screenshot" = "Chụp màn hình";
-"Capture screenshot (region or click window)" = "Chụp màn hình (kéo vùng hoặc bấm cửa sổ)";
 "Capture text" = "Chụp chữ";
-"Capture text directly" = "Lấy chữ trực tiếp";
 "Capture the last text region again" = "Chụp lại chữ ở vùng lần trước";
 "Captured Text" = "Chữ đã chụp";
 "Check Now" = "Kiểm tra ngay";
@@ -64,6 +62,7 @@
 "Permissions" = "Quyền";
 "Pin" = "Ghim";
 "Pixelate" = "Che";
+"Blur" = "Làm mờ";
 "Play sound on capture" = "Phát âm thanh khi chụp";
 "Preferred language" = "Ngôn ngữ ưu tiên";
 "Privacy" = "Quyền riêng tư";

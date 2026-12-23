@@ -3,6 +3,54 @@
 #import <ImageIO/ImageIO.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 
+/// Supplies a copied image to the pasteboard when an app asks for it.
+@interface SLClipboardImage : NSObject <NSPasteboardItemDataProvider>
+- (instancetype)initWithImage:(CGImageRef)image scale:(CGFloat)scale;
+- (void)whenEncoded:(dispatch_block_t)block; // on the main queue
+@end
+
+@implementation SLClipboardImage {
+    CGImageRef _image;
+    CGFloat _scale;
+    NSData *_png; // written once in the background; read only after _encoding finishes
+    dispatch_group_t _encoding;
+}
+
+- (instancetype)initWithImage:(CGImageRef)image scale:(CGFloat)scale {
+    self = [super init];
+    if (self) {
+        _image = CGImageRetain(image);
+        _scale = (scale > 0) ? scale : 1.0;
+        _encoding = dispatch_group_create();
+        dispatch_group_async(_encoding, dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+            self->_png = [ImageExporter encodedDataForImage:self->_image scale:self->_scale format:@"png"];
+        });
+    }
+    return self;
+}
+
+- (void)dealloc {
+    CGImageRelease(_image);
+}
+
+- (void)whenEncoded:(dispatch_block_t)block {
+    dispatch_group_notify(_encoding, dispatch_get_main_queue(), block);
+}
+
+- (void)pasteboard:(NSPasteboard *)pasteboard item:(NSPasteboardItem *)item provideDataForType:(NSPasteboardType)type {
+    NSData *data = nil;
+    if ([type isEqualToString:NSPasteboardTypePNG]) {
+        dispatch_group_wait(_encoding, DISPATCH_TIME_FOREVER);
+        data = _png;
+    } else if ([type isEqualToString:NSPasteboardTypeTIFF]) {
+        NSSize size = NSMakeSize(CGImageGetWidth(_image) / _scale, CGImageGetHeight(_image) / _scale);
+        data = [[[NSImage alloc] initWithCGImage:_image size:size] TIFFRepresentation];
+    }
+    if (data) [item setData:data forType:type];
+}
+
+@end
+
 @implementation ImageExporter
 
 + (BOOL)isWritableDirectory:(NSString *)path {
@@ -106,22 +154,22 @@
 }
 
 + (void)copyImageToPasteboard:(CGImageRef)image scale:(CGFloat)scale {
-    if (!image) return;
-    NSData *pngData = [self encodedDataForImage:image scale:scale format:@"png"];
-    CGFloat effectiveScale = (scale > 0) ? scale : 1.0;
-    NSSize pointSize = NSMakeSize(CGImageGetWidth(image) / effectiveScale,
-                                  CGImageGetHeight(image) / effectiveScale);
-    NSImage *nsImg = [[NSImage alloc] initWithCGImage:image size:pointSize];
-    NSData *tiffData = [nsImg TIFFRepresentation];
+    [self copyImage:image scale:scale toPasteboard:[NSPasteboard generalPasteboard]];
+}
 
-    NSPasteboard *pb = [NSPasteboard generalPasteboard];
++ (void)copyImage:(CGImageRef)image scale:(CGFloat)scale toPasteboard:(NSPasteboard *)pb {
+    if (!image) return;
+    SLClipboardImage *provider = [[SLClipboardImage alloc] initWithImage:image scale:scale];
+    NSPasteboardItem *item = [[NSPasteboardItem alloc] init];
+    [item setDataProvider:provider forTypes:@[NSPasteboardTypePNG, NSPasteboardTypeTIFF]];
     [pb clearContents];
-    NSMutableArray<NSPasteboardType> *types = [NSMutableArray array];
-    if (pngData) [types addObject:NSPasteboardTypePNG];
-    if (tiffData) [types addObject:NSPasteboardTypeTIFF];
-    [pb declareTypes:types owner:nil];
-    if (pngData) [pb setData:pngData forType:NSPasteboardTypePNG];
-    if (tiffData) [pb setData:tiffData forType:NSPasteboardTypeTIFF];
+    if (![pb writeObjects:@[item]]) return;
+
+    // Once encoded, hand the PNG to the pasteboard server, so it outlives Shotline.
+    NSInteger change = pb.changeCount;
+    [provider whenEncoded:^{
+        if (pb.changeCount == change) [pb dataForType:NSPasteboardTypePNG];
+    }];
 }
 
 + (BOOL)saveImage:(CGImageRef)image

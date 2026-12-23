@@ -19,9 +19,7 @@
 "Capture Screenshot" = "Capturar pantalla";
 "Capture Text" = "Capturar texto";
 "Capture screenshot" = "Capturar pantalla";
-"Capture screenshot (region or click window)" = "Capturar pantalla (región o clic en ventana)";
 "Capture text" = "Capturar texto";
-"Capture text directly" = "Capturar texto directamente";
 "Capture the last text region again" = "Volver a capturar la última región de texto";
 "Captured Text" = "Texto capturado";
 "Check Now" = "Comprobar ahora";
@@ -64,6 +62,7 @@
 "Permissions" = "Permisos";
 "Pin" = "Fijar";
 "Pixelate" = "Pixelar";
+"Blur" = "Desenfocar";
 "Play sound on capture" = "Reproducir sonido al capturar";
 "Preferred language" = "Idioma preferido";
 "Privacy" = "Privacidad";

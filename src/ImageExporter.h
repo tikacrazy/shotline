@@ -20,8 +20,10 @@ NS_ASSUME_NONNULL_BEGIN
 /// Encodes `image` as @"png" or @"jpg" (quality 0.9) with DPI = 72 * scale.
 + (nullable NSData *)encodedDataForImage:(CGImageRef)image scale:(CGFloat)scale format:(NSString *)format;
 
-/// Writes both PNG and TIFF representations to the general pasteboard.
+/// Puts PNG and TIFF representations of `image` on the general pasteboard and returns at once.
+/// The PNG is compressed in the background; an app that pastes before it is ready waits for it.
 + (void)copyImageToPasteboard:(CGImageRef)image scale:(CGFloat)scale;
++ (void)copyImage:(CGImageRef)image scale:(CGFloat)scale toPasteboard:(NSPasteboard *)pb;
 
 /// Saves encoded image to `url`.
 + (BOOL)saveImage:(CGImageRef)image

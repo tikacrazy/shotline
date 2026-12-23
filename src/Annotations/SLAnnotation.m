@@ -161,62 +161,75 @@ static CGFloat DistancePointToSegment(CGPoint p, CGPoint a, CGPoint b) {
     return self;
 }
 
-- (void)drawInContext:(CGContextRef)ctx sourceImage:(CGImageRef)sourceImage {
-    if (!sourceImage) return;
-    size_t imgW = CGImageGetWidth(sourceImage);
-    size_t imgH = CGImageGetHeight(sourceImage);
-    CGRect imgBounds = CGRectMake(0, 0, (CGFloat)imgW, (CGFloat)imgH);
-    CGRect target = CGRectIntersection(CGRectIntegral(CGRectStandardize(self.rect)), imgBounds);
-    if (target.size.width < 1 || target.size.height < 1) return;
+/// The part of the annotation inside the image, in whole pixels.
+- (CGRect)targetInImage:(CGImageRef)image {
+    CGRect imgBounds = CGRectMake(0, 0, CGImageGetWidth(image), CGImageGetHeight(image));
+    return CGRectIntersection(CGRectIntegral(CGRectStandardize(self.rect)), imgBounds);
+}
 
-    size_t block = (size_t)fmax(4.0, round(self.blockSize));
-    size_t tw = (size_t)target.size.width;
-    size_t th = (size_t)target.size.height;
+- (size_t)blockPixels {
+    return (size_t)fmax(4.0, round(self.blockSize));
+}
 
+/// Average RGBA of every block in `target`, row by row from the bottom left. Free the result.
+- (nullable uint8_t *)copyBlockAveragesOfImage:(CGImageRef)image target:(CGRect)target
+                                       columns:(size_t *)outCols rows:(size_t *)outRows {
+    if (target.size.width < 1 || target.size.height < 1) return NULL;
+    size_t block = [self blockPixels];
+    size_t tw = (size_t)target.size.width, th = (size_t)target.size.height;
+    size_t cols = (tw + block - 1) / block, rows = (th + block - 1) / block;
+
+    uint8_t *buf = calloc(tw * th, 4);
+    uint8_t *avg = calloc(cols * rows, 4);
     CGColorSpaceRef cs = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
-    uint8_t *buf = calloc(tw * th * 4, 1);
-    if (!buf) {
-        CGColorSpaceRelease(cs);
-        return;
-    }
-    CGContextRef tmp = CGBitmapContextCreate(buf, tw, th, 8, tw * 4, cs,
-                                             kCGImageAlphaPremultipliedLast | kCGBitmapByteOrder32Big);
+    CGContextRef tmp = (buf && avg) ? CGBitmapContextCreate(buf, tw, th, 8, tw * 4, cs,
+                                                            kCGImageAlphaPremultipliedLast | kCGBitmapByteOrder32Big) : NULL;
     CGColorSpaceRelease(cs);
     if (!tmp) {
         free(buf);
-        return;
+        free(avg);
+        return NULL;
     }
-
-    CGContextDrawImage(tmp, CGRectMake(-target.origin.x, -target.origin.y, (CGFloat)imgW, (CGFloat)imgH), sourceImage);
+    CGContextDrawImage(tmp, CGRectMake(-target.origin.x, -target.origin.y,
+                                       CGImageGetWidth(image), CGImageGetHeight(image)), image);
     CGContextRelease(tmp);
 
-    CGContextSaveGState(ctx);
-    for (size_t by = 0; by < th; by += block) {
-        size_t bh = (by + block <= th) ? block : (th - by);
-        for (size_t bx = 0; bx < tw; bx += block) {
-            size_t bw = (bx + block <= tw) ? block : (tw - bx);
-            uint64_t sumR = 0, sumG = 0, sumB = 0, sumA = 0;
-            size_t count = bw * bh;
+    for (size_t r = 0; r < rows; r++) {
+        size_t by = r * block, bh = MIN(block, th - by);
+        for (size_t c = 0; c < cols; c++) {
+            size_t bx = c * block, bw = MIN(block, tw - bx);
+            uint64_t sum[4] = {0};
             for (size_t y = by; y < by + bh; y++) {
-                size_t memY = (th - 1 - y);
-                const uint8_t *row = buf + (memY * tw + bx) * 4;
-                for (size_t x = 0; x < bw; x++) {
-                    sumR += row[x * 4 + 0];
-                    sumG += row[x * 4 + 1];
-                    sumB += row[x * 4 + 2];
-                    sumA += row[x * 4 + 3];
-                }
+                const uint8_t *px = buf + ((th - 1 - y) * tw + bx) * 4; // bitmap rows go top-down
+                for (size_t x = 0; x < bw * 4; x++) sum[x & 3] += px[x];
             }
-            CGFloat r = (CGFloat)(sumR / count) / 255.0;
-            CGFloat g = (CGFloat)(sumG / count) / 255.0;
-            CGFloat b = (CGFloat)(sumB / count) / 255.0;
-            CGFloat a = (CGFloat)(sumA / count) / 255.0;
-            CGContextSetRGBFillColor(ctx, r, g, b, a);
-            CGContextFillRect(ctx, CGRectMake(target.origin.x + bx, target.origin.y + by, bw, bh));
+            for (int k = 0; k < 4; k++) avg[(r * cols + c) * 4 + k] = (uint8_t)(sum[k] / (bw * bh));
+        }
+    }
+    free(buf);
+    *outCols = cols;
+    *outRows = rows;
+    return avg;
+}
+
+- (void)drawInContext:(CGContextRef)ctx sourceImage:(CGImageRef)sourceImage {
+    if (!sourceImage) return;
+    CGRect target = [self targetInImage:sourceImage];
+    size_t cols = 0, rows = 0, block = [self blockPixels];
+    uint8_t *avg = [self copyBlockAveragesOfImage:sourceImage target:target columns:&cols rows:&rows];
+    if (!avg) return;
+
+    CGContextSaveGState(ctx);
+    CGContextClipToRect(ctx, target);
+    for (size_t r = 0; r < rows; r++) {
+        for (size_t c = 0; c < cols; c++) {
+            const uint8_t *p = avg + (r * cols + c) * 4;
+            CGContextSetRGBFillColor(ctx, p[0] / 255.0, p[1] / 255.0, p[2] / 255.0, p[3] / 255.0);
+            CGContextFillRect(ctx, CGRectMake(target.origin.x + c * block, target.origin.y + r * block, block, block));
         }
     }
     CGContextRestoreGState(ctx);
-    free(buf);
+    free(avg);
 }
 
 - (BOOL)hitTest:(CGPoint)imagePoint {
@@ -533,6 +546,83 @@ static CGFloat DistancePointToSegment(CGPoint p, CGPoint a, CGPoint b) {
 
 - (void)translateBy:(CGPoint)delta {
     self.origin = CGPointMake(self.origin.x + delta.x, self.origin.y + delta.y);
+}
+
+@end
+
+#pragma mark - SLBlurAnnotation
+
+@implementation SLBlurAnnotation {
+    // The view redraws on every mouse move, so keep the last result.
+    CGImageRef _blurred, _cachedSource;
+    CGRect _cachedTarget;
+    CGFloat _cachedBlock;
+}
+
+- (void)dealloc {
+    CGImageRelease(_blurred);
+    CGImageRelease(_cachedSource);
+}
+
+/// The block averages, smoothed and with a one-block border that repeats the edges.
+- (nullable CGImageRef)createBlurredGridOfImage:(CGImageRef)image target:(CGRect)target CF_RETURNS_RETAINED {
+    size_t cols = 0, rows = 0;
+    uint8_t *avg = [self copyBlockAveragesOfImage:image target:target columns:&cols rows:&rows];
+    if (!avg) return NULL;
+
+    size_t w = cols + 2, h = rows + 2;
+    NSMutableData *out = [NSMutableData dataWithLength:w * h * 4];
+    uint8_t *dst = out.mutableBytes;
+    static const int kernel[3] = {1, 2, 1};
+    for (size_t y = 0; y < h; y++) {
+        for (size_t x = 0; x < w; x++) {
+            int sum[4] = {0};
+            for (int dy = -1; dy <= 1; dy++) {
+                for (int dx = -1; dx <= 1; dx++) {
+                    long c = MAX(0, MIN((long)cols - 1, (long)x - 1 + dx));
+                    long r = MAX(0, MIN((long)rows - 1, (long)y - 1 + dy));
+                    int weight = kernel[dx + 1] * kernel[dy + 1];
+                    for (int k = 0; k < 4; k++) sum[k] += weight * avg[(r * (long)cols + c) * 4 + k];
+                }
+            }
+            uint8_t *p = dst + ((h - 1 - y) * w + x) * 4;
+            for (int k = 0; k < 4; k++) p[k] = (uint8_t)(sum[k] / 16);
+        }
+    }
+    free(avg);
+
+    CGColorSpaceRef cs = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+    CGDataProviderRef provider = CGDataProviderCreateWithCFData((__bridge CFDataRef)out);
+    CGImageRef grid = CGImageCreate(w, h, 8, 32, w * 4, cs, kCGImageAlphaPremultipliedLast | kCGBitmapByteOrder32Big,
+                                    provider, NULL, true, kCGRenderingIntentDefault);
+    CGDataProviderRelease(provider);
+    CGColorSpaceRelease(cs);
+    return grid;
+}
+
+- (void)drawInContext:(CGContextRef)ctx sourceImage:(CGImageRef)sourceImage {
+    if (!sourceImage) return;
+    CGRect target = [self targetInImage:sourceImage];
+    if (target.size.width < 1 || target.size.height < 1) return;
+
+    if (!_blurred || _cachedSource != sourceImage || !CGRectEqualToRect(_cachedTarget, target) || _cachedBlock != self.blockSize) {
+        CGImageRelease(_blurred);
+        _blurred = [self createBlurredGridOfImage:sourceImage target:target];
+        CGImageRetain(sourceImage);
+        CGImageRelease(_cachedSource);
+        _cachedSource = sourceImage;
+        _cachedTarget = target;
+        _cachedBlock = self.blockSize;
+    }
+    if (!_blurred) return;
+
+    CGFloat block = [self blockPixels];
+    CGContextSaveGState(ctx);
+    CGContextClipToRect(ctx, target);
+    CGContextSetInterpolationQuality(ctx, kCGInterpolationHigh);
+    CGContextDrawImage(ctx, CGRectMake(target.origin.x - block, target.origin.y - block,
+                                       CGImageGetWidth(_blurred) * block, CGImageGetHeight(_blurred) * block), _blurred);
+    CGContextRestoreGState(ctx);
 }
 
 @end

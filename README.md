@@ -17,7 +17,7 @@
   <img src="https://img.shields.io/badge/license-MIT-22C55E?style=flat-square" alt="MIT license" />
 </p>
 
-<p align="center"><img src="docs/screenshot.png" width="560" alt="Shotline editor overlay with red rectangle, arrow, pixelated redaction, and toolbars" /></p>
+<p align="center"><img src="docs/screenshot.png" width="560" alt="Shotline editor with a red rectangle, a pixelated API key, a blurred password, and the toolbars" /></p>
 
 ## Why Shotline?
 
@@ -26,14 +26,14 @@ Many screenshot tools offer a one-click upload that turns your screenshot into a
 Shotline gives you a fast workflow that never leaves your Mac—press **⇧⌘2**, drag or click a window, draw an arrow or redact a token, then copy, save, pin, or extract text—with **no uploads** and **no temporary files on disk**:
 
 - **Zero uploads**: no cloud button, no public links, no network access except the optional daily GitHub update check.
-- **True pixel redaction**: the Pixelate tool destroys underlying pixels in large blocks so sensitive text cannot be recovered.
+- **True pixel redaction**: the Pixelate tool destroys underlying pixels in large blocks so sensitive text cannot be recovered. The Blur tool looks softer and throws away the same detail, so it can't be sharpened back.
 - **On-device OCR with Vietnamese**: powered by Apple Vision (`VNRecognizeTextRequest`), with Vietnamese diacritics and QR/barcode reading.
 - **Floating pins**: pin any screenshot above all windows, zoom, change opacity, or OCR it later.
 
 ## ✨ Features
 
 - **Instant capture (`⇧⌘2`)**: drag any region, hover & click a window to select it, or press **⌘A** for the full screen. Also supports **Capture Full Screen** and **Capture After 3 Seconds** from the menu bar.
-- **Inline editor**: resize with 8 handles or arrow keys (1 pt, `⇧` + arrow for 10 pt), draw **Arrows** (`A`), **Lines** (`L`, hold `⇧` for 45°), **Rectangles** (`R`, hold `⇧` for square), **Pixelate** (`B`), **Freehand Pen** (`P`), **Highlighter** (`M`, hold `⇧` for straight line), **Text** (`T`, with Vietnamese IME and double-click to edit), and **Step Numbers** (`N`), with 6 colors, 3 stroke/font sizes, drag-to-move, and `⌘Z` / `⇧⌘Z` undo/redo.
+- **Inline editor**: resize with 8 handles or arrow keys (1 pt, `⇧` + arrow for 10 pt), draw **Arrows** (`A`), **Lines** (`L`, hold `⇧` for 45°), **Rectangles** (`R`, hold `⇧` for square), **Pixelate** (`B`), **Blur** (`U`, the size dots set how strong), **Freehand Pen** (`P`), **Highlighter** (`M`, hold `⇧` for straight line), **Text** (`T`, with Vietnamese IME and double-click to edit), and **Step Numbers** (`N`), with 6 colors, 3 stroke/font sizes, drag-to-move, and `⌘Z` / `⇧⌘Z` undo/redo.
 - **Direct text capture (`⌥⌘T` & `⌃⌥⇧T`)**: drag a region to copy recognized text straight to your clipboard without opening the editor, or repeat the last text region.
 - **QR codes & barcodes**: copies the payload automatically, with an **Open Link** button for URLs.
 - **Read from copied image or file**: works without Screen Recording permission (PNG, JPEG, HEIC, TIFF, first page of PDF).
@@ -103,7 +103,7 @@ make install      # builds a universal app and installs it to /Applications
 | `⌥⌘T` | Capture text directly to clipboard |
 | `⌃⌥⇧T` | Capture the last text region again |
 | `⌘A` | Select entire screen (before dragging) |
-| `A` / `L` / `R` / `B` | Arrow / Line (`⇧` 45°) / Rectangle (`⇧` square) / Pixelate |
+| `A` / `L` / `R` / `B` / `U` | Arrow / Line (`⇧` 45°) / Rectangle (`⇧` square) / Pixelate / Blur |
 | `P` / `M` / `T` / `N` | Pen / Highlighter (`⇧` horizontal) / Text / Step Number |
 | `⌘Z` / `⇧⌘Z` | Undo / Redo |
 | `⌫` | Delete selected annotation |
@@ -136,7 +136,7 @@ make install      # builds a universal app and installs it to /Applications
 ```
 src/                  Objective-C sources
   AppDelegate.m       Menu bar menu, shortcuts, capture/OCR/save/pin orchestration
-  Annotations/        SLAnnotation, Arrow, Line, Rect, Pixelate, SLAnnotationDocument
+  Annotations/        SLAnnotation, Arrow, Line, Rect, Pixelate, Blur, SLAnnotationDocument
   EditorView.m        Interactive frame, handles, drawing, undo/redo
   EditorToolbar.m     Horizontal action bar & vertical drawing palette
   PinWindow.m         Floating always-on-top pinned image panels
