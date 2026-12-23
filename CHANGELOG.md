@@ -6,6 +6,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-23
+
 ### Added
 - **Blur** tool (`U`): drag over anything to blur it. The three size dots set how strong the blur is. Like Pixelate, it throws the detail away, so the text can't be sharpened back.
 
